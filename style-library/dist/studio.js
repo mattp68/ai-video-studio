@@ -57,7 +57,7 @@ window.Studio=(()=>{
  const seriesOf=id=>window.ProjectSeries?.of(id)||null;
  function card(p){
   const counts=p.artifacts.length,series=seriesOf(p.id),updated=shortDate(p.updated_at);
-  const foot=(series?'<button type="button" class="project-card-series" data-series-open="'+h(series.id)+'" aria-label="Show series '+h(series.name)+'">'+h(series.name)+'</button><span aria-hidden="true"> · </span>':'')+'<span>'+(updated?'Updated '+h(updated):counts+' saved versions')+'</span>';
+  const foot=(series?'<button type="button" class="project-card-series" data-series-open="'+h(series.id)+'" aria-label="Show series '+h(series.name)+'">'+h(series.name)+'</button><span aria-hidden="true">·</span>':'')+'<span>'+(updated?'Updated '+h(updated):counts+' saved versions')+'</span>';
   return '<article class="project-card"><a class="project-cover" href="'+projectHash(p)+'" aria-label="Open project: '+h(p.title)+'">'+coverMedia(p,h(p.title)+' — saved project artwork')+'<span class="project-format">'+({presentation:'Presentation',carousel:'Carousel',video:'Video'}[p.format]||'Project')+'</span><span class="project-state '+h(p.stale?'stale':p.state)+'">'+h(stateLabel(p))+'</span></a><div class="project-card-copy"><p class="project-subtitle">'+h(p.subtitle)+'</p><a class="project-title" href="'+projectHash(p)+'"><h2>'+h(p.title)+'</h2><span>↗</span></a><p>'+h(p.stale?'The project notes have changed. Open the project to read its current status.':p.summary)+'</p><div class="project-card-foot"><span class="project-card-meta">'+foot+'</span><a href="'+projectHash(p)+'">Open project ↗</a></div></div></article>';
  }
  function savePrefs(){ProjectFilterModel.save(prefStore,prefs);}
@@ -79,7 +79,7 @@ window.Studio=(()=>{
   $('#project-results').textContent=list.length+' project'+(list.length===1?'':'s')+(one&&!one.deleted_at?' in '+one.name:'');
   $('#series-header-slot').innerHTML=one?window.ProjectSeries.header(one.id):'';
   const emptySeries=one&&!one.deleted_at&&!projects.some(p=>one.projects.includes(p.id));
-  $('#project-empty').innerHTML=!projects.length?'<em>Your studio is ready for its first project.</em><p>Your assistant adds your work here as you create in chat.</p>':emptySeries?'<em>This series has no projects yet.</em><p>Add the projects that belong to it, or start a new episode.</p><button type="button" class="secondary" data-series-add="'+h(one.id)+'">Add projects</button>':'<em>No projects match.</em><p>Try another name or filter.</p><button type="button" class="text-button" data-clear-project-filters>Clear filters</button>';
+  $('#project-empty').innerHTML=!projects.length?'<em>Your studio is ready for its first project.</em><p>Your assistant adds your work here as you create in chat.</p>':emptySeries?'<em>This series has no projects yet.</em><p>Add projects you’ve already made, or start a new episode.</p><button type="button" class="secondary" data-series-add="'+h(one.id)+'">Add existing projects</button>':'<em>No projects match.</em><p>Try another name or filter.</p><button type="button" class="text-button" data-clear-project-filters>Clear filters</button>';
   const chips=[...prefs.series.map(id=>['series',id,'Series: '+seriesLabel(id)]),...prefs.format.map(id=>['format',id,'Format: '+formatLabel(id)])];
   $('#project-active-filters').hidden=!chips.length;
   $('#project-active-filters').innerHTML=chips.map(([group,id,label])=>'<button type="button" class="filter-chip" data-remove-project-filter="'+group+'" data-value="'+h(id)+'" aria-label="Remove filter '+h(label)+'">'+h(label)+' <span aria-hidden="true">×</span></button>').join('');
@@ -94,7 +94,8 @@ window.Studio=(()=>{
   if(!window.ProjectSeries||window.ProjectSeries.loaded)return;
   window.ProjectSeries.refresh().catch(()=>{const note=$('#series-status');if(note){note.hidden=false;note.textContent='Series couldn’t load. Your projects are unchanged; refresh to try again.';}}).finally(()=>{if(currentSection==='projects')renderCards();else if(currentSection==='project'&&activeProject&&$('.project-series-button'))$('.project-series-button').outerHTML=seriesButton(activeProject);});
  }
- window.ProjectSeries?.init({projects:()=>projects,changed:()=>{if(currentSection==='projects')renderCards();else if(currentSection==='project'&&activeProject&&$('.project-series-button'))$('.project-series-button').outerHTML=seriesButton(activeProject);}});
+ const formatName=p=>({presentation:'Presentation',carousel:'Carousel',video:'Video',image:'Image'}[p.format]||'Project');
+ window.ProjectSeries?.init({projects:()=>projects,meta:p=>[formatName(p),stateLabel(p),shortDate(p.updated_at)&&'Updated '+shortDate(p.updated_at)].filter(Boolean).join(' · '),changed:()=>{if(currentSection==='projects')renderCards();else if(currentSection==='project'&&activeProject&&$('.project-series-button'))$('.project-series-button').outerHTML=seriesButton(activeProject);}});
  function home(){
   activeProject=null;activeArtifact=null;section('projects');
   const attention=projects.filter(p=>p.stale||p.state==='review'||p.review_action==='reopened');

@@ -75,3 +75,26 @@ test('a filter menu whose page re-rendered is rebuilt, and an empty menu can exp
  window.LibraryFilterUI.sync({series:{...config,items:[{id:'series-a',label:'Golf'}]}});
  assert.equal(host.children.length,1);assert.notEqual(host.children[0],first);assert.equal(menus().length,1,'the detached menu is removed');
 });
+
+test('a series header shows its newest covers, a clear add action and escaped names',async()=>{
+ const id='series-'+require('node:crypto').randomUUID();
+ const state={schema_version:1,revision:'r1',series:[{id,name:'Golf <b>tips</b>',projects:['old','new','mid','video-only','plain'],notes:''}]};
+ const projects=[
+  {id:'old',title:'Old',format:'video',created_at:'2026-10-01T00:00:00Z',cover:'/project-assets/old/a'},
+  {id:'new',title:'New',format:'video',created_at:'2026-11-20T00:00:00Z',cover:'/project-assets/new/a'},
+  {id:'mid',title:'Mid',format:'carousel',created_at:'2026-11-01T00:00:00Z',cover:'/project-assets/mid/a'},
+  {id:'video-only',title:'Video only',format:'video',created_at:'2026-11-10T00:00:00Z',cover_video:'/project-assets/video-only/a'},
+  {id:'plain',title:'Plain',format:'video'}
+ ];
+ const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const context={window:{},document:{addEventListener(){}},esc,URL,URLSearchParams,location:{href:'http://127.0.0.1:4870/'},ProjectFilterModel:model,
+  fetch:async()=>({ok:true,json:async()=>state})};
+ runInNewContext(readFileSync(join(__dirname,'dist/series-ui.js'),'utf8'),context);
+ const api=context.window.ProjectSeries;api.init({projects:()=>projects});await api.refresh();
+ const html=api.header(id);
+ assert.deepEqual([...html.matchAll(/src="([^"]+)"/g)].map(m=>m[1]),['/project-assets/new/a','/project-assets/video-only/a#t=1','/project-assets/mid/a'],'three newest covers, a video as an early frame');
+ assert.match(html,/Add existing projects/);assert.match(html,/New episode/);assert.match(html,/5 projects/);
+ assert.doesNotMatch(html,/<b>tips<\/b>/);assert.match(html,/Golf &lt;b&gt;tips&lt;\/b&gt;/);
+ assert.equal(api.of('plain').id,id);assert.equal(api.link(id),'http://127.0.0.1:4870/#series='+id);
+ assert.match(api.chatRequest(api.byId(id)),/#series=series-/);
+});
