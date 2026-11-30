@@ -31,7 +31,7 @@ window.LibraryFilterUI=(()=>{
    const text=document.createElement('span');text.textContent=row.label;label.append(input,text);w.list.append(label);
    input.onchange=()=>choose(w,row.id,input.checked);
   }
-  if(!items.length){const p=document.createElement('p');p.className='multi-filter-empty';p.textContent='No matches. Try another name.';w.list.append(p);}
+  if(!items.length){const p=document.createElement('p');p.className='multi-filter-empty';p.textContent=!w.config.items.length&&w.config.none?w.config.none:'No matches. Try another name.';w.list.append(p);}
  }
  function create(id,config){
   const host=document.getElementById(id);if(!host)return null;
@@ -56,6 +56,8 @@ window.LibraryFilterUI=(()=>{
  }
  function sync(configs){
   for(const [id,config] of Object.entries(configs)){
+   // A page that re-renders its toolbar gets a fresh control instead of a detached one.
+   const old=widgets.get(id);if(old&&old.trigger.isConnected===false){if(opened===old)close();old.menu.remove?.();widgets.delete(id);}
    const w=widgets.get(id)||create(id,config);if(!w)continue;
    const changed=JSON.stringify(w.config.items)!==JSON.stringify(config.items);w.config=config;summary(w);
    if(opened===w){if(changed)rows(w);else for(const input of w.list.querySelectorAll('input'))input.checked=config.values.includes(input.value);position(w);}

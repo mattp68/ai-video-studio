@@ -40,7 +40,7 @@ function starter(options={}){
  const journeys=['idea','footage'].map(start=>{const button=node('journey-'+start);button.dataset.startJourney=start;return button;});
  const document={body:{append(){}},activeElement:node('opener'),createElement:()=>node('dialog'),querySelector:node,addEventListener:(type,fn)=>documentHandlers[type]=fn};
  let referenceConfig,depth=0;const referenceAPI={restore:rows=>Array.isArray(rows)?rows:[],targetKey:r=>JSON.stringify([r.reference_id,r.example_id||null,r.slide||null]),text:rows=>rows.map(r=>r.message).join('\n'),validate:async rows=>{if(options.validationWait)await options.validationWait;if(options.referenceError&&rows.length)throw Error(options.referenceError);},create:config=>{referenceConfig=config;return {busy:false,hide(){depth=0;config.showPicker(false);},back(){if(!depth)return false;depth--;config.level(depth?'library':'project');return true;},render(){}};}};
- const context={document,URLSearchParams,location:{hash:'#projects'},crypto:{randomUUID:require('node:crypto').randomUUID},fetch:async url=>{requests.push(url);return {ok:true,json:async()=>options.scriptState||{}};},window:{StartReferences:referenceAPI,Studio:{currentSection:'projects'},addEventListener:(type,fn)=>windowHandlers[type]=fn},sessionStorage:{getItem:key=>{if(options.blocked)throw Error();return storage.get(key)||null;},setItem:(key,value)=>{if(options.blocked)throw Error();storage.set(key,value);}},navigator:{clipboard:{writeText:async text=>{if(options.wait)await options.wait;if(options.fail)throw Error('No clipboard');copies.push(text);}}}};
+ const context={document,URLSearchParams,location:{hash:'#projects'},crypto:{randomUUID:require('node:crypto').randomUUID},fetch:async url=>{requests.push(url);return {ok:true,json:async()=>options.scriptState||{}};},esc:String,window:{StartReferences:referenceAPI,ProjectSeries:options.series,Studio:{currentSection:'projects'},addEventListener:(type,fn)=>windowHandlers[type]=fn},sessionStorage:{getItem:key=>{if(options.blocked)throw Error();return storage.get(key)||null;},setItem:(key,value)=>{if(options.blocked)throw Error();storage.set(key,value);}},navigator:{clipboard:{writeText:async text=>{if(options.wait)await options.wait;if(options.fail)throw Error('No clipboard');copies.push(text);}}}};
  runInNewContext(readFileSync(join(__dirname,'dist/start-ui.js'),'utf8'),context);
  const api=context.window.StudioStart,dialog=api.mount();api.open();
  if(!options.unselected&&!journeys.some(button=>button.attributes['aria-checked']==='true'))node('journey-footage').listeners.click();
@@ -947,4 +947,27 @@ test('project cards show a chosen picture, else a frame from the video, else the
  assert.equal(removed,true);assert.equal(fallback.hidden,false);
  const other={hidden:true};listeners.error.fn({target:{classList:{contains:()=>false},nextElementSibling:other,remove(){throw new Error('not a cover');}}});
  assert.equal(other.hidden,true);
+});
+test('a series chosen in Start a project travels as its exact link in both editing and writing requests',async()=>{
+ const id='series-'+require('node:crypto').randomUUID(),rows=[{id,name:'Weekly AI news',projects:[]}];
+ const series={loaded:true,list:()=>rows,byId:value=>rows.find(s=>s.id===value)||null,link:value=>'http://127.0.0.1:4870/#series='+value,refresh:async()=>{}};
+ const h=starter({series});
+ assert.equal(h.node('#start-series-field').hidden,false);
+ h.input('start-goal','Episode five.');assert.doesNotMatch(h.node('#project-starter').value,/series/i);
+ h.node('#start-series').value=id;h.node('#start-series').listeners.change();
+ const edit=h.node('#project-starter').value;
+ assert.match(edit,new RegExp('Part of my series “Weekly AI news”: http://127.0.0.1:4870/#series='+id));
+ await h.copy();assert.equal(h.copies.at(-1),edit);
+ h.node('journey-idea').listeners.click();
+ assert.match(h.node('#project-starter').value,/Part of my series “Weekly AI news”/);
+ rows.length=0;h.api.open();
+ assert.equal(h.node('#start-series-field').hidden,true);assert.doesNotMatch(h.node('#project-starter').value,/series/i);
+});
+test('New episode opens Start a project inside that series without losing the draft',()=>{
+ const id='series-'+require('node:crypto').randomUUID(),rows=[{id,name:'Golf',projects:[]}];
+ const series={loaded:true,list:()=>rows,byId:value=>rows.find(s=>s.id===value)||null,link:value=>'#series='+value,refresh:async()=>{}};
+ const h=starter({series});h.input('start-goal','Back nine tips.');h.api.close();
+ h.api.open(null,{series:id});
+ assert.equal(h.node('#start-series').value,id);assert.equal(h.node('#start-goal').value,'Back nine tips.');
+ assert.match(h.node('#project-starter').value,/Part of my series “Golf”: #series=/);
 });

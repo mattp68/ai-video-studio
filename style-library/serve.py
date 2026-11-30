@@ -13,6 +13,7 @@ from reference_notes import save as save_reference_note, edit as edit_reference_
 from reference_preview import save as save_reference_preview, PreviewError
 from technique_upkeep import discover as technique_candidates, handoff as technique_handoff
 from saved_collections import current as collections_state, save as save_collection
+from project_series import current as series_state, save as save_series
 from project_tools import state as project_tools_state, open_editor, ToolsError
 
 from project_script import current as script_state, save as save_script
@@ -51,6 +52,19 @@ class Handler(SimpleHTTPRequestHandler):
             except json.JSONDecodeError: return self.json_error(400, 'Use a valid collection request.')
             except ReviewError as error: return self.json_error(error.status, str(error))
             except (OSError, ValueError, TypeError, KeyError): return self.json_error(503, 'Collections could not be saved. Your library and notes are unchanged.')
+            return self.text(json.dumps(result), 'application/json', False)
+        if self.path == '/series':
+            if not self.trusted(write=True): return
+            if self.headers.get('Transfer-Encoding') or len(self.headers.get_all('Content-Length', [])) != 1: return self.send_error(400)
+            if self.headers.get('X-Studio-Action') != 'series': return self.send_error(403)
+            if self.headers.get_content_type() != 'application/json': return self.send_error(415)
+            try:
+                size = int(self.headers.get('Content-Length', '0'))
+                if not 0 < size <= 65536: return self.send_error(413)
+                result = save_series(json.loads(self.rfile.read(size)))
+            except json.JSONDecodeError: return self.json_error(400, 'Use a valid series request.')
+            except ReviewError as error: return self.json_error(error.status, str(error))
+            except (OSError, ValueError, TypeError, KeyError): return self.json_error(503, 'The series could not be saved. Your projects are unchanged.')
             return self.text(json.dumps(result), 'application/json', False)
         if self.path == '/technique-request':
             if not self.trusted(write=True): return
@@ -243,6 +257,11 @@ class Handler(SimpleHTTPRequestHandler):
             try: return self.text(json.dumps(collections_state()), 'application/json', head)
             except ReviewError as error: return self.json_error(error.status, str(error))
             except (OSError, ValueError, TypeError, KeyError): return self.json_error(503, 'Collections could not be read. Your files are preserved.')
+        if path == '/series':
+            if route.query: return self.send_error(400)
+            try: return self.text(json.dumps(series_state()), 'application/json', head)
+            except ReviewError as error: return self.json_error(error.status, str(error))
+            except (OSError, ValueError, TypeError, KeyError): return self.json_error(503, 'Series could not be read. Your files are preserved.')
         if path == '/technique-candidates':
             if route.query: return self.send_error(400)
             try: return self.text(json.dumps(technique_candidates()), 'application/json', head)

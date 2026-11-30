@@ -150,3 +150,10 @@ style-library/technique_recall.py
 style-library/test_technique_recall.py
 docs/TECHNIQUE-PICKS.md
 style-library/test_text_encoding.py
+style-library/project_series.py
+style-library/test_project_series.py
+style-library/dist/project-filter-model.js
+style-library/dist/series-ui.js
+style-library/dist/series.css
+style-library/test_project_filters.js
+docs/SERIES.md

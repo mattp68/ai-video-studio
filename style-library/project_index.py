@@ -1,5 +1,6 @@
 """Read-only navigation over explicit project checkpoints; production notes stay authoritative."""
 from pathlib import Path
+from datetime import datetime, timezone
 import copy
 import hashlib
 import json
@@ -196,6 +197,48 @@ def choose_cover(project, expose):
     return {}
 
 
+def when(value):
+    """A timezone-aware datetime from a saved ISO date, or None."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def project_dates(project):
+    """Dates for sorting Projects. Read-only: nothing is written back to the registry.
+
+    created_at is the date register.py saved for the project. Older projects have none, so the
+    project folder's creation time stands in where the file system records one (created_source
+    says which). updated_at is the newest registered file or saved review decision."""
+    created, source = when(project.get('created_at')), 'registered'
+    if created is None:
+        source = None
+        try:
+            born = (STUDIO / 'projects' / project['id']).stat().st_birthtime
+            created, source = datetime.fromtimestamp(born, timezone.utc), 'folder'
+        except (AttributeError, OSError, ValueError, OverflowError):
+            pass
+    latest = None
+    for relative in files(project):
+        try:
+            changed = datetime.fromtimestamp(resolve(project, relative).stat().st_mtime, timezone.utc)
+        except (OSError, ValueError, OverflowError):
+            continue
+        latest = changed if latest is None or changed > latest else latest
+    decided = when((project.get('review_decision') or {}).get('at'))
+    if decided and (latest is None or decided > latest):
+        latest = decided
+    # A copied folder can be newer than the files in it; a project is never updated before it began.
+    if created and (latest is None or created > latest):
+        latest = created
+    return {'created_at': created.isoformat() if created else None, 'created_source': source,
+            'updated_at': latest.isoformat() if latest else None}
+
+
 def cataloged_examples(source_path):
     """Technique examples in the library whose source is this exact project file."""
     global _CATALOG_COUNTS
@@ -273,6 +316,7 @@ def _public_index():
         cover = choose_cover(project, expose)
         project.pop('cover', None)
         project.update(cover)
+        project.update(project_dates(project))
         for artifact in project.get('artifacts', []):
             if artifact.get('path'):
                 expose(artifact)

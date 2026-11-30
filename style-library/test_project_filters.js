@@ -1,0 +1,77 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),{readFileSync}=require('node:fs'),{join}=require('node:path'),{runInNewContext}=require('node:vm');
+const model=require('./dist/project-filter-model.js');
+const project=(id,fields={})=>({id,title:id,subtitle:'',summary:'',format:'video',state:'review',artifacts:[],...fields});
+
+test('saved Projects preferences are validated and a damaged value falls back to defaults',()=>{
+ assert.deepEqual(model.restore('{not json'),model.defaults());
+ assert.deepEqual(model.restore({status:'presentation',sort:'random',series:['series-a','series-a',7,''],format:['carousel','zine'],search:'x'.repeat(5000)}),
+  {status:'all',series:['series-a'],format:['carousel'],search:'x'.repeat(4000),sort:'newest'});
+ const blocked={getItem(){throw Error('blocked');},setItem(){throw Error('blocked');}};
+ assert.deepEqual(model.load(blocked),model.defaults());assert.doesNotThrow(()=>model.save(blocked,model.defaults()));
+ const store=new Map(),storage={getItem:key=>store.get(key)??null,setItem:(key,value)=>store.set(key,value)};
+ model.save(storage,{...model.defaults(),status:'review',sort:'name'});assert.equal(model.load(storage).sort,'name');assert.equal(store.has(model.key),true);
+});
+
+test('status groups keep their earlier meaning and add In progress',()=>{
+ assert.equal(model.status(project('a',{state:'review'})),'review');
+ assert.equal(model.status(project('b',{state:'final',stale:true})),'review');
+ assert.equal(model.status(project('c',{state:'approved'})),'approved');
+ assert.equal(model.status(project('d',{state:'final'})),'approved');
+ assert.equal(model.status(project('e',{state:'in_progress',review_action:'reopened'})),'in_progress');
+ assert.equal(model.status(project('f',{state:'canceled'})),'other');
+});
+
+test('series, format and status filters combine; Not in a series finds unassigned projects',()=>{
+ const news={id:'series-news',name:'Weekly AI news'},golf={id:'series-golf',name:'Golf'};
+ const membership={one:news,two:news,three:golf};
+ const seriesOf=id=>membership[id]||null;
+ const projects=[project('one',{state:'final'}),project('two',{format:'carousel'}),project('three'),project('four',{format:'carousel',state:'in_progress'})];
+ const ids=prefs=>model.apply(projects,{...model.defaults(),...prefs},seriesOf).map(p=>p.id);
+ assert.deepEqual(ids({series:['series-news']}),['one','two']);
+ assert.deepEqual(ids({series:['series-news','series-golf']}),['one','two','three']);
+ assert.deepEqual(ids({series:['none']}),['four']);
+ assert.deepEqual(ids({series:['series-news'],format:['carousel']}),['two']);
+ assert.deepEqual(ids({status:'approved'}),['one']);
+ assert.deepEqual(ids({status:'in_progress',format:['carousel']}),['four']);
+ assert.deepEqual(ids({search:'golf'}),['three'],'search also matches the series name');
+});
+
+test('date sorts put undated projects last in their saved order; names sort naturally',()=>{
+ const projects=[
+  project('undated-a',{title:'Episode 10'}),
+  project('older',{title:'episode 2',created_at:'2026-10-01T10:00:00Z',updated_at:'2026-11-29T10:00:00Z'}),
+  project('undated-b',{title:'Alpha'}),
+  project('newer',{title:'Episode 1',created_at:'2026-11-20T10:00:00Z',updated_at:'2026-11-21T10:00:00Z'})
+ ];
+ const order=mode=>model.sort(projects,mode).map(p=>p.id);
+ assert.deepEqual(order('newest'),['newer','older','undated-a','undated-b']);
+ assert.deepEqual(order('oldest'),['older','newer','undated-a','undated-b']);
+ assert.deepEqual(order('updated'),['older','newer','undated-a','undated-b']);
+ assert.deepEqual(order('name'),['undated-b','newer','older','undated-a']);
+ assert.deepEqual(projects.map(p=>p.id),['undated-a','older','undated-b','newer'],'sorting never reorders the saved list');
+});
+
+test('a filter menu whose page re-rendered is rebuilt, and an empty menu can explain itself',()=>{
+ class Node{
+  constructor(tag='div'){this.tag=tag;this.children=[];this.attributes={};this.style={};this.value='';this.hidden=false;this.classList={toggle(){}};this.isConnected=true;}
+  append(...nodes){for(const n of nodes){n.parent=this;this.children.push(n);}}
+  replaceChildren(...nodes){this.children=[];this.append(...nodes);}
+  remove(){if(this.parent)this.parent.children=this.parent.children.filter(c=>c!==this);this.isConnected=false;}
+  contains(node){return node===this||this.children.some(c=>c.contains(node));}
+  setAttribute(k,v){this.attributes[k]=v;}addEventListener(){}
+  querySelectorAll(selector){return this.children.flatMap(c=>[...(c.tag===selector?[c]:[]),...c.querySelectorAll(selector)]);}
+  getBoundingClientRect(){return {left:20,right:320,top:100,bottom:144,width:300};}focus(){}
+ }
+ let host=new Node();const body=new Node();body.append(host);
+ const document={body,documentElement:{clientWidth:390},getElementById:id=>id==='series'?host:null,createElement:tag=>new Node(tag),addEventListener(){}};
+ const window={innerHeight:844,addEventListener(){}};
+ runInNewContext(readFileSync(join(__dirname,'dist/library-filter-ui.js'),'utf8'),{document,window,Node});
+ const config={label:'Series',empty:'All series',placeholder:'Find a series',none:'No series yet. Choose Manage to create one.',values:[],items:[],change(){}};
+ window.LibraryFilterUI.sync({series:config});
+ const first=host.children[0];first.onclick();
+ const menus=()=>body.children.filter(n=>n.attributes.role==='dialog');
+ assert.equal(menus()[0].children[2].children[0].textContent,'No series yet. Choose Manage to create one.');
+ first.isConnected=false;host=new Node();body.append(host);
+ window.LibraryFilterUI.sync({series:{...config,items:[{id:'series-a',label:'Golf'}]}});
+ assert.equal(host.children.length,1);assert.notEqual(host.children[0],first);assert.equal(menus().length,1,'the detached menu is removed');
+});
