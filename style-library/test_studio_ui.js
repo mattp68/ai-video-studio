@@ -791,6 +791,18 @@ test('Add to collection offers what a collection lacks: a technique as the examp
  const whole={members:[{kind:'reference',reference_id:'video-a',source:collectionModel.snapshot(f.entries[0])}]};
  assert.deepEqual(collectionModel.addable(whole,'videos',videos,f.entries,f.techniques).map(r=>r.id),['video-b']);
 });
+test('the Add picker searches handles and tags and narrows to your work or other creators',()=>{
+ const row=(id,side,fields={})=>({id,item:{id,title:id,...fields},example:null,entry:{id,collection:side,...fields}});
+ const rows=[row('launch-day','mine',{title:'Launch day',creator:'Matt Paige',creator_handle:'mattpaige'}),row('recap','mine',{title:'Weekly recap',creator:'Matt Paige',tags:['Launch series']}),row('serif','reference',{title:'Big serif',creator:'@justyn.ai',creator_handle:'justyn.ai',creator_aliases:['Justyn Berkovits']})];
+ const ids=(query,source='all',list=rows)=>collectionModel.pick(list,query,source).shown.map(r=>r.id);
+ assert.deepEqual(ids('launch'),['launch-day','recap'],'a tag counts as well as the title');
+ assert.deepEqual(ids('@justyn'),['serif']);assert.deepEqual(ids('berkovits'),['serif']);assert.deepEqual(ids('@mattpaige'),['launch-day'],'a handle saved without @ still matches @handle');
+ const mine=collectionModel.pick(rows,'','mine');
+ assert.equal(mine.both,true);assert.deepEqual(mine.shown.map(r=>r.id),['launch-day','recap']);assert.deepEqual(mine.counts,{mine:2,reference:1,all:3});assert.equal(mine.available,2);
+ const elsewhere=collectionModel.pick(rows,'justyn','mine');assert.deepEqual(elsewhere.shown,[]);assert.deepEqual(elsewhere.counts,{mine:0,reference:1,all:1},'counts show where the matches are');
+ const onlyMine=collectionModel.pick(rows.slice(0,2),'','reference');assert.equal(onlyMine.both,false);assert.equal(onlyMine.source,'all');assert.deepEqual(onlyMine.shown.map(r=>r.id),['launch-day','recap'],'a hidden switch never hides rows');
+ assert.equal(collectionModel.pick(rows,'','anything').source,'all');
+});
 test('collection matching controls card count, poster, copy, plus and detail rows together',()=>{
  const f=collectionFixture(),h=referenceCatalogHarness(f);
  h.run('entries='+JSON.stringify(f.entries)+';techniques='+JSON.stringify(f.techniques)+';savedCollections=['+JSON.stringify(f.pack)+'];libraryFilters.saved=["col-demo"];renderActiveFilters=()=>{};updateSelection=()=>{};');

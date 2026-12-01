@@ -11,7 +11,7 @@ window.LibraryCollections=(()=>{
  manageDialog.innerHTML='<div class="series-dialog-shell">'+head('manage-collections-title','Your collections','manage-collections-lead','Keep the examples and references you want to borrow from, across creators. Open a collection to add techniques, videos or carousels.','id="close-manage-collections"')+'<div class="series-dialog-body"><p id="collection-manage-status" class="series-manage-status" role="status"></p><div id="collection-manage-undo" class="series-undo" hidden><span>Removed from this collection.</span> <button class="text-button" id="undo-collection-member">Undo</button></div><div id="collection-manage-list"></div><details id="removed-collections"><summary>Removed collections</summary><div id="removed-collections-list"></div></details></div><div class="series-dialog-foot"><button id="new-empty-collection" class="primary">New collection</button></div></div>';
  // Add to a collection, from the collection itself: the same picker as Add existing projects.
  const addDialog=document.createElement('dialog');addDialog.id='collection-add-dialog';addDialog.className='series-dialog collections-window';addDialog.setAttribute('aria-labelledby','collection-add-title');
- addDialog.innerHTML='<form id="collection-add-form" class="series-dialog-shell">'+head('collection-add-title','Add to collection','collection-add-lead','','data-close-collection-add')+'<div class="series-dialog-body series-add-body"><div class="series-search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="collection-add-search" class="series-add-search" type="search" autocomplete="off"></div><div id="collection-add-list" class="series-add-list" role="group"></div><p id="collection-add-error" class="series-error" role="alert"></p></div><div class="series-dialog-foot"><span id="collection-add-count" class="series-add-count" aria-live="polite"></span><button type="button" class="text-button" data-close-collection-add>Cancel</button><button class="primary" id="collection-add-submit">Add</button></div></form>';
+ addDialog.innerHTML='<form id="collection-add-form" class="series-dialog-shell">'+head('collection-add-title','Add to collection','collection-add-lead','','data-close-collection-add')+'<div class="series-dialog-body series-add-body"><div id="collection-add-source" class="collection-add-source" role="group" aria-label="Show from" hidden><button type="button" class="collection" data-add-source="mine" aria-pressed="false">My work <span></span></button><button type="button" class="collection" data-add-source="reference" aria-pressed="false">Other creators <span></span></button><button type="button" class="collection" data-add-source="all" aria-pressed="false">All</button></div><div class="series-search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="collection-add-search" class="series-add-search" type="search" autocomplete="off"></div><div id="collection-add-list" class="series-add-list" role="group"></div><p id="collection-add-error" class="series-error" role="alert"></p></div><div class="series-dialog-foot"><span id="collection-add-count" class="series-add-count" aria-live="polite"></span><button type="button" class="text-button" data-close-collection-add>Cancel</button><button class="primary" id="collection-add-submit">Add</button></div></form>';
  document.body.append(saveDialog,manageDialog,addDialog);
  const reviewLatest=document.createElement('button');reviewLatest.type='button';reviewLatest.className='text-button';reviewLatest.textContent='Review latest collections';reviewLatest.hidden=true;
  $('#collection-save-error').after(reviewLatest);
@@ -120,7 +120,7 @@ window.LibraryCollections=(()=>{
   $('#empty p').textContent='Add '+noun+'s from your library. They stay where they are; the collection keeps them together.';
   $('#reset').hidden=true;
  }
- let adding=null,addKind='videos',addRows=[],chosen=new Map();
+ let adding=null,addKind='videos',addSource='all',addRows=[],chosen=new Map();
  const date=e=>{const v=Date.parse(e.created_at||e.added_at||e.added_on||'');return Number.isFinite(v)?v:-Infinity;};
  // A technique offers the example its card shows; Save to collection on a technique keeps any other one.
  const featured=t=>{const shown=browseExamples(t),x=example(t,false);return shown.includes(x)?x:shown[0];};
@@ -134,9 +134,13 @@ window.LibraryCollections=(()=>{
   return '<label class="series-add-option"><input type="checkbox" value="'+esc(r.id)+'"'+(chosen.has(r.id)?' checked':'')+'>'+thumb(x?.poster||realPoster(e.poster))+'<span class="series-project-copy"><strong>'+esc(r.item.title)+'</strong><small>'+esc(sub)+'</small>'+(count>1?'<span class="collection-add-note">Adds this example · '+count+' in this technique</span>':'')+'</span></label>';
  }
  function renderAddRows(){
-  const query=$('#collection-add-search').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  const shown=addRows.filter(r=>query.every(q=>[r.item.title,r.example?.label,r.item.category,...(r.item.aliases||[]),r.entry.creator,r.entry.creator_name,r.entry.title].filter(Boolean).join(' ').toLowerCase().includes(q)));
-  $('#collection-add-list').innerHTML=shown.map(addRowHtml).join('')||'<p class="collection-empty">'+(addRows.length?'Nothing matches. Try another name.':'Every '+addNoun()+' in your library is already in this collection.')+'</p>';
+  // Videos and carousels can be narrowed to your work or other creators, like the library page.
+  const p=CollectionModel.pick(addRows,$('#collection-add-search').value,addKind==='techniques'?'all':addSource),noun=addNoun();
+  const bar=$('#collection-add-source');bar.hidden=addKind==='techniques'||!p.both;
+  bar.querySelectorAll('[data-add-source]').forEach(b=>{const k=b.dataset.addSource,on=k===p.source;b.classList.toggle('active',on);b.setAttribute('aria-pressed',String(on));const n=b.querySelector('span');if(n)n.textContent=p.counts[k];});
+  const where=p.source==='mine'?'your work':'other creators',other=p.source==='mine'?'Other creators':'My work';
+  const none=!addRows.length?'Every '+noun+' in your library is already in this collection.':!p.available?(p.source==='mine'?'All of your '+noun+'s are':'Every '+noun+' from other creators is')+' already in this collection. Try '+other+'.':p.source!=='all'&&p.counts.all?'Nothing from '+where+' matches. Try '+other+'.':'Nothing matches. Try another name or creator.';
+  $('#collection-add-list').innerHTML=p.shown.map(addRowHtml).join('')||'<p class="collection-empty">'+none+'</p>';
   addState();
  }
  function addState(){
@@ -148,7 +152,7 @@ window.LibraryCollections=(()=>{
   pausePreview();
   try{await refresh();}catch(error){notify(error.message);return;}
   const c=state.collections.find(c=>c.id===id&&!c.deleted_at&&c.kind==='personal');if(!c)return;
-  adding=id;addKind=view;chosen=new Map();addRows=candidates(c);saveRevision=state.revision;
+  adding=id;addKind=view;addSource=collection;chosen=new Map();addRows=candidates(c);saveRevision=state.revision;
   const noun=addNoun();
   $('#collection-add-title').textContent='Add to '+c.name;
   $('#collection-add-lead').textContent=addKind==='techniques'?'Each technique adds the example its card shows. To keep a different example, open the technique and choose Save to collection.':'Choose '+noun+'s from your library. They stay where they are; the collection keeps them together.';
@@ -157,6 +161,7 @@ window.LibraryCollections=(()=>{
   renderAddRows();if(!addDialog.open)addDialog.showModal();$('#collection-add-search').focus();
  }
  $('#collection-add-search').addEventListener('input',renderAddRows);
+ $('#collection-add-source').addEventListener('click',event=>{const b=event.target.closest('[data-add-source]');if(!b)return;addSource=b.dataset.addSource;renderAddRows();});
  $('#collection-add-list').addEventListener('change',event=>{
   const box=event.target.closest('input[type=checkbox]');if(!box)return;const row=addRows.find(r=>r.id===box.value);
   if(box.checked&&row)chosen.set(row.id,row);else chosen.delete(box.value);addState();

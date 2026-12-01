@@ -51,6 +51,23 @@ const CollectionModel=(()=>{
   }
   return rows;
  }
- return {snapshot,sameSource,exampleMember,referenceMembers,referenceMember,focus,addable};
+
+ // What an Add picker shows: rows matching every search word (title, technique words, creator name,
+ // @handle, aliases or tags), narrowed to your work or other creators. The switch applies only
+ // when both sides have something to add; otherwise everything is shown.
+ const side=r=>r.entry?.collection==='mine'?'mine':'reference';
+ function searchText(r){
+  const e=r.entry||{},handle=String(e.creator_handle||'').replace(/^@/,'');
+  return [r.item.title,r.example?.label,r.item.category,...(r.item.aliases||[]),...(r.item.tags||[]),e.creator,e.creator_name,handle,handle&&'@'+handle,...(e.creator_aliases||[]),e.title].filter(Boolean).join(' ').toLowerCase();
+ }
+ function pick(rows,query,source){
+  const words=String(query||'').trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const both=rows.some(r=>side(r)==='mine')&&rows.some(r=>side(r)==='reference');
+  const at=both&&['mine','reference'].includes(source)?source:'all';
+  const matched=rows.filter(r=>{const text=searchText(r);return words.every(w=>text.includes(w));});
+  const count=k=>matched.filter(r=>side(r)===k).length;
+  return {both,source:at,shown:matched.filter(r=>at==='all'||side(r)===at),counts:{mine:count('mine'),reference:count('reference'),all:matched.length},available:at==='all'?rows.length:rows.filter(r=>side(r)===at).length};
+ }
+ return {snapshot,sameSource,exampleMember,referenceMembers,referenceMember,focus,addable,pick};
 })();
 if(typeof module!=='undefined')module.exports=CollectionModel;

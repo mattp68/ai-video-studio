@@ -44,3 +44,8 @@
 #empty-collection-add{margin-top:6px}
 .library-content>#collection-header-slot>.series-header{margin:4px 0 22px}
 .library-content>#empty em{display:block;font:26px/1.25 ArchivoLocal;font-style:normal;letter-spacing:-.6px;color:#282c22}
+/* Add picker: My work / Other creators / All, styled like the library page's switch. */
+.collection-add-source{display:inline-flex;align-self:flex-start;gap:4px;max-width:100%;margin:0 0 12px;padding:4px;background:#e9ecdf;border:1px solid #dfe3d4;border-radius:8px}
+.collection-add-source[hidden]{display:none}
+.collection-add-source .collection{display:inline-flex;align-items:center;justify-content:center;padding:8px 14px}
+@media(max-width:550px){.collection-add-source{display:flex;align-self:stretch}.collection-add-source .collection{flex:1;padding:8px 6px}}
