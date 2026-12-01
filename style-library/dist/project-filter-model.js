@@ -35,6 +35,8 @@ const ProjectFilterModel=(()=>{
   return rows.sort(compare).map(r=>r.p);
  }
  function apply(projects,prefs,seriesOf){return sort(projects.filter(p=>matches(p,prefs,seriesOf)),prefs.sort);}
- return {key,statuses,sorts,formats,defaults,restore,load,save,status,matches,sort,apply};
+ // Pick up where you left off: unfinished work, most recently changed first.
+ function recent(projects,limit=3){return sort(projects.filter(p=>['review','in_progress'].includes(status(p))),'updated').slice(0,limit);}
+ return {key,statuses,sorts,formats,defaults,restore,load,save,status,matches,sort,apply,recent};
 })();
 if(typeof module!=='undefined')module.exports=ProjectFilterModel;

@@ -14,6 +14,10 @@ Projects uses the same controls as the Reference Library:
 
 The browser remembers these choices in `ai-video-studio-project-filters-v1`. They never change projects, series or the library.
 
+### Pick up where you left off
+
+The top of Projects shows up to three unfinished projects (In progress or To review) with the newest `updated_at` first, each with its picture, next step, status and date. **See all N to review** opens the To review tab with the other filters cleared; search is cleared and sort is kept. When nothing is unfinished it says so; a studio with no projects keeps the first-project welcome. While projects load the row holds its space instead of showing that welcome, and later project updates refresh the row and the cards in place without closing an open menu or clearing the search.
+
 ### Dates
 
 `/projects.json` adds three read-only fields to each project:
