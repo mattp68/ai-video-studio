@@ -67,7 +67,7 @@ window.LibraryFilterUI=(()=>{
    // A page that re-renders its toolbar gets a fresh control instead of a detached one.
    const old=widgets.get(id);if(old&&old.trigger.isConnected===false){if(opened===old)close();old.menu.remove?.();widgets.delete(id);}
    const w=widgets.get(id)||create(id,config);if(!w)continue;
-   const changed=JSON.stringify(w.config.items)!==JSON.stringify(config.items);w.config=config;summary(w);
+   const changed=JSON.stringify(w.config.items)!==JSON.stringify(config.items)||w.config.none!==config.none||!w.config.create!==!config.create;w.config=config;summary(w);
    if(opened===w){if(changed)rows(w);else for(const input of w.list.querySelectorAll('input'))input.checked=config.values.includes(input.value);position(w);}
   }
  }

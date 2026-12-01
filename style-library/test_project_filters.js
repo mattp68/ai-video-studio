@@ -92,12 +92,14 @@ test('the Series menu offers New series, named from the search when nothing matc
  runInNewContext(readFileSync(join(__dirname,'dist/library-filter-ui.js'),'utf8'),{document,window,Node});
  const created=[];
  const config={label:'Series',empty:'All series',placeholder:'Find or name a series',none:'No series yet.',create:{label:'New series',run:name=>created.push(name)},values:[],items:[],change(){}};
- window.LibraryFilterUI.sync({series:config});
+ window.LibraryFilterUI.sync({series:{...config,none:'Loading series…',create:null}});
  const trigger=host.children[0];trigger.onclick();
  const menu=body.children.find(n=>n.attributes.role==='dialog'),[,search,list]=menu.children;
  const create=()=>list.children.find(n=>n.className==='multi-filter-create');
  const label=()=>create().children.map(n=>n.textContent).join('');
- assert.equal(list.children[0].textContent,'No series yet.');assert.equal(label(),'+New series','an empty menu still lets you start a series');
+ assert.equal(list.children[0].textContent,'Loading series…');assert.equal(create(),undefined,'no New series before series load');
+ window.LibraryFilterUI.sync({series:config});
+ assert.equal(list.children[0].textContent,'No series yet.','an open menu updates when series arrive, even with none');assert.equal(label(),'+New series','an empty menu still lets you start a series');
  search.value='Golf';search.oninput();
  assert.equal(list.children.some(n=>n.className==='multi-filter-empty'),false,'no dead-end “No matches” above the create row');
  assert.equal(label(),'+New series “Golf”');create().onclick();

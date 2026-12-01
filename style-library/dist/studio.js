@@ -65,9 +65,10 @@ window.Studio=(()=>{
  const seriesLabel=id=>id==='none'?'Not in a series':window.ProjectSeries?.byId(id)?.name||'Unavailable series';
  function filterWidgets(){
   if(!window.LibraryFilterUI||!$('#project-series-filter'))return;
-  const series=(window.ProjectSeries?.list()||[]).map(s=>({id:s.id,label:s.name}));
+  const series=(window.ProjectSeries?.list()||[]).map(s=>({id:s.id,label:s.name})),ready=!!window.ProjectSeries?.loaded;
+  // Until series arrive, say so instead of “No series yet”, and hold back New series.
   LibraryFilterUI.sync({
-   'project-series-filter':{label:'Series',placeholder:'Find or name a series',empty:'All series',none:'No series yet.',create:{label:'New series',run:name=>window.ProjectSeries?.create(name)},items:series.length?[...series,{id:'none',label:'Not in a series'}]:[],values:prefs.series,change:values=>{prefs.series=values;savePrefs();renderCards();}},
+   'project-series-filter':{label:'Series',placeholder:'Find or name a series',empty:'All series',none:ready?'No series yet.':window.ProjectSeries?.failed?'Series couldn’t load. Refresh to try again.':'Loading series…',create:ready?{label:'New series',run:name=>window.ProjectSeries?.create(name)}:null,items:series.length?[...series,{id:'none',label:'Not in a series'}]:[],values:prefs.series,change:values=>{prefs.series=values;savePrefs();renderCards();}},
    'project-format-filter':{label:'Format',placeholder:'Find a format',empty:'All formats',items:ProjectFilterModel.formats.map(([id,label])=>({id,label})),values:prefs.format,change:values=>{prefs.format=values;savePrefs();renderCards();}}
   });
  }
