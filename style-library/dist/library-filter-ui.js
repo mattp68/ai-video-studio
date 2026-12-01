@@ -31,7 +31,15 @@ window.LibraryFilterUI=(()=>{
    const text=document.createElement('span');text.textContent=row.label;label.append(input,text);w.list.append(label);
    input.onchange=()=>choose(w,row.id,input.checked);
   }
-  if(!items.length){const p=document.createElement('p');p.className='multi-filter-empty';p.textContent=!w.config.items.length&&w.config.none?w.config.none:'No matches. Try another name.';w.list.append(p);}
+  if(!items.length&&!(query&&w.config.create)){const p=document.createElement('p');p.className='multi-filter-empty';p.textContent=!w.config.items.length&&w.config.none?w.config.none:'No matches. Try another name.';w.list.append(p);}
+  // Optional create row: a typed name with no exact match becomes the new choice's name.
+  if(w.config.create){
+   const typed=w.search.value.trim(),exact=w.config.items.some(row=>row.label.toLocaleLowerCase()===query);
+   const button=document.createElement('button');button.type='button';button.className='multi-filter-create';
+   const plus=document.createElement('span');plus.className='multi-filter-create-plus';plus.setAttribute('aria-hidden','true');plus.textContent='+';
+   const text=document.createElement('span');text.textContent=typed&&!exact?w.config.create.label+' “'+typed+'”':w.config.create.label;button.append(plus,text);
+   button.onclick=()=>{close();w.config.create.run(typed&&!exact?typed:'');};w.list.append(button);
+  }
  }
  function create(id,config){
   const host=document.getElementById(id);if(!host)return null;
@@ -50,7 +58,7 @@ window.LibraryFilterUI=(()=>{
   menu.addEventListener('keydown',event=>{
    if(event.key==='Escape'){event.preventDefault();event.stopPropagation();close(true);return;}
    if(!['ArrowDown','ArrowUp','Home','End'].includes(event.key)||event.target===search&&event.key!=='ArrowDown')return;
-   const inputs=[...list.querySelectorAll('input')];if(!inputs.length)return;event.preventDefault();const at=inputs.indexOf(event.target),next=event.key==='Home'?0:event.key==='End'?inputs.length-1:Math.max(0,Math.min(inputs.length-1,at+(event.key==='ArrowUp'?-1:1)));inputs[next].focus();
+   const inputs=[...list.querySelectorAll('input'),...list.querySelectorAll('.multi-filter-create')];if(!inputs.length)return;event.preventDefault();const at=inputs.indexOf(event.target),next=event.key==='Home'?0:event.key==='End'?inputs.length-1:Math.max(0,Math.min(inputs.length-1,at+(event.key==='ArrowUp'?-1:1)));inputs[next].focus();
   });
   return w;
  }

@@ -44,25 +44,28 @@ window.ProjectSeries=(()=>{
  }
  function chatRequest(s){return 'Use my series “'+s.name+'” for this: '+link(s.id)+'\nRead its notes and recent projects, keep its recurring look and structure, and add any new project you register to this series. My request for this video comes first.';}
  function dialog(id,label,html){
-  const d=document.createElement('dialog');d.id=id;d.className='collections-dialog series-dialog';d.setAttribute('aria-labelledby',label);d.innerHTML=html;
+  const d=document.createElement('dialog');d.id=id;d.className='series-dialog';d.setAttribute('aria-labelledby',label);d.innerHTML=html;
   d.addEventListener('click',event=>{if(event.target.closest('[data-close-series-dialog]'))d.close();});
   document.body.append(d);return d;
  }
- function mount(){
+function mount(){
   if(dialogs)return dialogs;
-  const foot=(submit,id)=>'<div class="collection-dialog-foot"><button type="button" class="text-button" data-close-series-dialog>Cancel</button><button class="primary" id="'+id+'">'+submit+'</button></div>';
-  const head=(id,title)=>'<div class="brief-head"><h2 id="'+id+'">'+title+'</h2><button type="button" class="close-button" data-close-series-dialog aria-label="Close">×</button></div>';
+  // Same frame as Start a project: heading, scrolling body, tinted footer.
+  const head=(id,title,lead='')=>'<div class="series-dialog-head"><div><h2 id="'+id+'">'+title+'</h2>'+(lead?'<p class="series-dialog-lead" id="'+id+'-lead">'+lead+'</p>':'')+'</div><button type="button" class="close-button" data-close-series-dialog aria-label="Close">×</button></div>';
+  const foot=(submit,id,extra='')=>'<div class="series-dialog-foot">'+extra+'<button type="button" class="text-button" data-close-series-dialog>Cancel</button><button class="primary" id="'+id+'">'+submit+'</button></div>';
+  const shell=(tag,id,inner)=>'<'+tag+' class="series-dialog-shell"'+(id?' id="'+id+'"':'')+'>'+inner+'</'+tag+'>';
+  const search='<div class="series-search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="series-add-search" class="series-add-search" type="search" placeholder="Find a project…" aria-label="Find a project to add" autocomplete="off"></div>';
   dialogs={
-   name:dialog('series-name-dialog','series-name-title','<form id="series-name-form">'+head('series-name-title','New series.')+'<p class="collection-helper" id="series-name-help">Group the projects of one show or brand. Each project can be in one series.</p><label class="collection-field">Series name<input id="series-name-input" maxlength="80" autocomplete="off" placeholder="e.g. Weekly AI news" required></label><p id="series-name-error" class="series-error" role="alert"></p>'+foot('Create series','series-name-submit')+'</form>'),
-   assign:dialog('series-assign-dialog','series-assign-title','<form id="series-assign-form">'+head('series-assign-title','Add to a series.')+'<div id="series-assign-summary" class="series-project-row"></div><p class="collection-helper">A project belongs to one series. Your editing chat uses the series to keep a recurring look.</p><label class="collection-field">Series<select id="series-assign-choice"></select></label><label id="series-assign-new-field" class="collection-field">Series name<input id="series-assign-name" maxlength="80" autocomplete="off" placeholder="e.g. Weekly AI news"></label><p id="series-assign-note" class="collection-helper" aria-live="polite"></p><p id="series-assign-error" class="series-error" role="alert"></p>'+foot('Save','series-assign-submit')+'</form>'),
-   add:dialog('series-add-dialog','series-add-title','<form id="series-add-form">'+head('series-add-title','Add projects.')+'<p id="series-add-help" class="collection-helper"></p><div class="series-search"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="series-add-search" class="series-add-search" type="search" placeholder="Find a project…" aria-label="Find a project to add" autocomplete="off"></div><div id="series-add-list" class="series-add-list" role="group" aria-label="Projects you can add"></div><p id="series-add-error" class="series-error" role="alert"></p><div class="collection-dialog-foot"><span id="series-add-count" class="series-add-count" aria-live="polite"></span><button type="button" class="text-button" data-close-series-dialog>Cancel</button><button class="primary" id="series-add-submit" disabled>Add projects</button></div></form>'),
-   manage:dialog('series-manage-dialog','series-manage-title',head('series-manage-title','Your series.')+'<div class="collection-manage-intro"><p>Group the projects of a show or brand. Open a series to add projects, start a new episode or copy it for chat.</p><button type="button" id="series-new" class="secondary">+ New series</button></div><p id="series-manage-status" role="status"></p><div id="series-manage-undo" class="series-undo" hidden><span>Removed from this series.</span> <button type="button" class="text-button" id="series-undo">Undo</button></div><div id="series-manage-list"></div><details id="series-removed" hidden><summary>Removed series</summary><div id="series-removed-list"></div></details>')
+   name:dialog('series-name-dialog','series-name-title',shell('form','series-name-form',head('series-name-title','New series','Group projects that share a show, a launch or a brand.')+'<div class="series-dialog-body"><label class="collection-field">Name<input id="series-name-input" maxlength="80" autocomplete="off" placeholder="e.g. Weekly AI news" required></label><p class="series-field-hint" id="series-name-hint">Your editing chat keeps its look and structure for every new episode.</p><p id="series-name-error" class="series-error" role="alert"></p></div>'+foot('Create series','series-name-submit'))),
+   assign:dialog('series-assign-dialog','series-assign-title',shell('form','series-assign-form',head('series-assign-title','Add to a series','A project belongs to one series. Your editing chat reuses its look and structure.')+'<div class="series-dialog-body"><div id="series-assign-summary" class="series-project-row"></div><label class="collection-field">Series<select id="series-assign-choice"></select></label><label id="series-assign-new-field" class="collection-field">Name of the new series<input id="series-assign-name" maxlength="80" autocomplete="off" placeholder="e.g. Weekly AI news"></label><p id="series-assign-note" class="series-field-hint" aria-live="polite"></p><p id="series-assign-error" class="series-error" role="alert"></p></div>'+foot('Save','series-assign-submit'))),
+   add:dialog('series-add-dialog','series-add-title',shell('form','series-add-form',head('series-add-title','Add projects','Choose projects you’ve already made. One from another series moves here.')+'<div class="series-dialog-body series-add-body">'+search+'<div id="series-add-list" class="series-add-list" role="group" aria-label="Projects you can add"></div><p id="series-add-error" class="series-error" role="alert"></p></div>'+foot('Add projects','series-add-submit','<span id="series-add-count" class="series-add-count" aria-live="polite"></span>'))),
+   manage:dialog('series-manage-dialog','series-manage-title',shell('div','',head('series-manage-title','Your series','Group projects that share a show, a launch or a brand. Open a series to add projects, start a new episode or copy it for chat.')+'<div class="series-dialog-body"><p id="series-manage-status" class="series-manage-status" role="status"></p><div id="series-manage-undo" class="series-undo" hidden><span>Removed from this series.</span> <button type="button" class="text-button" id="series-undo">Undo</button></div><div id="series-manage-list"></div><details id="series-removed" hidden><summary>Removed series</summary><div id="series-removed-list"></div></details></div><div class="series-dialog-foot"><button type="button" id="series-new" class="primary">New series</button></div>'))
   };
   let nameMode=null;
   dialogs.openName=(mode)=>{
    nameMode=mode;const renaming=mode.action==='rename';
-   $('#series-name-title').textContent=renaming?'Rename series.':'New series.';$('#series-name-help').hidden=renaming;
-   $('#series-name-input').value=renaming?byId(mode.id)?.name||'':'';$('#series-name-error').textContent='';$('#series-name-submit').textContent=renaming?'Rename':'Create series';$('#series-name-submit').disabled=false;
+   $('#series-name-title').textContent=renaming?'Rename series':'New series';$('#series-name-title-lead').hidden=renaming;$('#series-name-hint').hidden=renaming;
+   $('#series-name-input').value=renaming?byId(mode.id)?.name||'':mode.name||'';$('#series-name-error').textContent='';$('#series-name-submit').textContent=renaming?'Save name':'Create series';$('#series-name-submit').disabled=false;
    dialogs.name.showModal();$('#series-name-input').focus();
   };
   $('#series-name-form').addEventListener('submit',async event=>{
@@ -85,7 +88,7 @@ window.ProjectSeries=(()=>{
   };
   dialogs.openAssign=projectId=>{
    assigning=projectId;const currentSeries=of(projectId),others=list();
-   $('#series-assign-title').textContent=currentSeries?'Change series.':'Add to a series.';const p=project(projectId);$('#series-assign-summary').innerHTML=thumb(p)+'<span class="series-project-copy"><strong>'+h(projectTitle(projectId))+'</strong><small>'+h(details(p))+'</small></span>';
+   $('#series-assign-title').textContent=currentSeries?'Change series':'Add to a series';const p=project(projectId);$('#series-assign-summary').innerHTML=thumb(p)+'<span class="series-project-copy"><strong>'+h(projectTitle(projectId))+'</strong><small>'+h(details(p))+'</small></span>';
    $('#series-assign-choice').innerHTML=others.map(s=>'<option value="'+h(s.id)+'">'+h(s.name)+'</option>').join('')+'<option value="new">Create a series…</option>'+(currentSeries?'<option value="none">Not in a series</option>':'');
    // Default to where the project is now, else the series you used last, never an arbitrary first entry.
    $('#series-assign-choice').value=currentSeries?.id||recent()?.id||'new';
@@ -118,7 +121,7 @@ window.ProjectSeries=(()=>{
   const addState=()=>{const n=chosen.size;$('#series-add-count').textContent=n?plural(n,'project')+' selected':'';$('#series-add-submit').textContent=n?'Add '+plural(n,'project'):'Add projects';$('#series-add-submit').disabled=!n;};
   dialogs.openAdd=seriesId=>{
    const s=byId(seriesId);if(!s||s.deleted_at)return;adding=seriesId;chosen=new Set();
-   $('#series-add-title').textContent='Add to '+s.name+'.';$('#series-add-help').textContent='Choose projects you’ve already made. A project belongs to one series, so one from another series moves here.';
+   $('#series-add-title').textContent='Add to '+s.name;
    $('#series-add-search').value='';$('#series-add-error').textContent='';addRows();dialogs.add.showModal();$('#series-add-search').focus();
   };
   $('#series-add-search').addEventListener('input',addRows);
@@ -150,7 +153,7 @@ window.ProjectSeries=(()=>{
   if(!dialogs?.manage.open)return;
   const rows=list();
   $('#series-manage-undo').hidden=!undo;
-  $('#series-manage-list').innerHTML=rows.map(s=>'<section class="collection-manage-row"><div class="collection-manage-heading"><div><strong>'+h(s.name)+'</strong><small>'+plural(count(s),'project')+'</small></div><button type="button" class="secondary" data-open-series="'+h(s.id)+'">Open</button><details class="reference-menu"><summary aria-label="Options for '+h(s.name)+'">•••</summary><div class="reference-menu-items"><button type="button" data-rename-series="'+h(s.id)+'">Rename</button><button type="button" data-delete-series="'+h(s.id)+'">Remove series</button></div></details></div><details class="collection-contents"><summary>View projects</summary><ul>'+s.projects.map(id=>'<li><span class="series-project-row">'+thumb(project(id),'small')+'<span class="series-project-copy"><strong>'+h(projectTitle(id))+'</strong><small>'+h(details(project(id)))+'</small></span></span><button type="button" class="text-button" data-remove-series-project="'+h(s.id)+'" data-project="'+h(id)+'">Remove</button></li>').join('')+(!s.projects.length?'<li>Open the series and use Add existing projects.</li>':'')+'</ul></details></section>').join('')||'<p class="collection-empty">Series are optional. Create one for a show or brand, then add its projects.</p>';
+  $('#series-manage-list').innerHTML=rows.map(s=>'<section class="collection-manage-row series-manage-row"><div class="collection-manage-heading">'+thumb(members(s)[0],'small')+'<div><strong>'+h(s.name)+'</strong><small>'+plural(count(s),'project')+'</small></div><button type="button" class="secondary" data-open-series="'+h(s.id)+'">Open</button><details class="reference-menu"><summary aria-label="Options for '+h(s.name)+'">•••</summary><div class="reference-menu-items"><button type="button" data-rename-series="'+h(s.id)+'">Rename</button><button type="button" data-delete-series="'+h(s.id)+'">Remove series</button></div></details></div><details class="collection-contents"><summary>View projects</summary><ul>'+s.projects.map(id=>'<li><span class="series-project-row">'+thumb(project(id),'small')+'<span class="series-project-copy"><strong>'+h(projectTitle(id))+'</strong><small>'+h(details(project(id)))+'</small></span></span><button type="button" class="text-button" data-remove-series-project="'+h(s.id)+'" data-project="'+h(id)+'">Remove</button></li>').join('')+(!s.projects.length?'<li>Open the series and use Add existing projects.</li>':'')+'</ul></details></section>').join('')||'<div class="series-empty"><div class="series-empty-art" aria-hidden="true"><span></span><span></span><span></span></div><strong>No series yet</strong><p>Make one for a recurring show, a launch or a brand, then add the projects that belong to it.</p></div>';
   const removed=state.series.filter(s=>s.deleted_at);
   $('#series-removed').hidden=!removed.length;
   $('#series-removed-list').innerHTML=removed.map(s=>'<div class="removed-collection-row"><span>'+h(s.name)+'</span><button type="button" class="text-button" data-restore-series="'+h(s.id)+'">Restore</button></div>').join('');
@@ -160,6 +163,11 @@ window.ProjectSeries=(()=>{
   if(!dialogs.manage.open)dialogs.manage.showModal();
   try{await refresh();$('#series-manage-status').textContent='';}catch(error){$('#series-manage-status').textContent=error.message;}
   renderManager();
+ }
+ async function create(name=''){
+  mount();
+  try{if(!loaded)await refresh();}catch(error){notify(error.message);return;}
+  dialogs.openName({action:'create',name:String(name||'').slice(0,80)});
  }
  function open(id){location.hash=new URLSearchParams({series:id}).toString();}
  function notesHtml(s){
@@ -191,5 +199,5 @@ window.ProjectSeries=(()=>{
    if(target.dataset.restoreSeriesHeader){const result=await change({action:'restore',id:target.dataset.restoreSeriesHeader});notify(result.moved?.length?'Restored. '+plural(result.moved.length,'project')+' stayed in the series it moved to since.':'Series restored.');}
   }catch(error){notify(error.message);}
  });
- return {init,refresh,list,byId,of,link,header,manage,open,chatRequest,get loaded(){return loaded;},get failed(){return failed;},get revision(){return state.revision;}};
+ return {init,refresh,list,byId,of,link,header,manage,create,open,chatRequest,get loaded(){return loaded;},get failed(){return failed;},get revision(){return state.revision;}};
 })();

@@ -76,6 +76,39 @@ test('a filter menu whose page re-rendered is rebuilt, and an empty menu can exp
  assert.equal(host.children.length,1);assert.notEqual(host.children[0],first);assert.equal(menus().length,1,'the detached menu is removed');
 });
 
+test('the Series menu offers New series, named from the search when nothing matches',()=>{
+ class Node{
+  constructor(tag='div'){this.tag=tag;this.children=[];this.attributes={};this.style={};this.value='';this.hidden=false;this.classList={toggle(){}};this.isConnected=true;}
+  append(...nodes){for(const n of nodes){n.parent=this;this.children.push(n);}}
+  replaceChildren(...nodes){this.children=[];this.append(...nodes);}
+  contains(node){return node===this||this.children.some(c=>c.contains(node));}
+  setAttribute(k,v){this.attributes[k]=v;}addEventListener(){}
+  querySelectorAll(){return [];}
+  getBoundingClientRect(){return {left:20,right:320,top:100,bottom:144,width:300};}focus(){}
+ }
+ const host=new Node(),body=new Node();body.append(host);
+ const document={body,documentElement:{clientWidth:1200},getElementById:id=>id==='series'?host:null,createElement:tag=>new Node(tag),addEventListener(){}};
+ const window={innerHeight:900,addEventListener(){}};
+ runInNewContext(readFileSync(join(__dirname,'dist/library-filter-ui.js'),'utf8'),{document,window,Node});
+ const created=[];
+ const config={label:'Series',empty:'All series',placeholder:'Find or name a series',none:'No series yet.',create:{label:'New series',run:name=>created.push(name)},values:[],items:[],change(){}};
+ window.LibraryFilterUI.sync({series:config});
+ const trigger=host.children[0];trigger.onclick();
+ const menu=body.children.find(n=>n.attributes.role==='dialog'),[,search,list]=menu.children;
+ const create=()=>list.children.find(n=>n.className==='multi-filter-create');
+ const label=()=>create().children.map(n=>n.textContent).join('');
+ assert.equal(list.children[0].textContent,'No series yet.');assert.equal(label(),'+New series','an empty menu still lets you start a series');
+ search.value='Golf';search.oninput();
+ assert.equal(list.children.some(n=>n.className==='multi-filter-empty'),false,'no dead-end “No matches” above the create row');
+ assert.equal(label(),'+New series “Golf”');create().onclick();
+ assert.deepEqual(created,['Golf']);assert.equal(menu.hidden,true,'choosing it closes the menu');
+ window.LibraryFilterUI.sync({series:{...config,items:[{id:'series-a',label:'Golf'}]}});
+ trigger.onclick();search.value='golf';search.oninput();
+ assert.equal(label(),'+New series','an exact match is not offered again as a new name');create().onclick();assert.deepEqual(created,['Golf','']);
+ const plain={...config};delete plain.create;window.LibraryFilterUI.sync({series:plain});trigger.onclick();
+ assert.equal(create(),undefined,'menus without a create option, like the library’s, are unchanged');
+});
+
 test('a series header shows its newest covers, a clear add action and escaped names',async()=>{
  const id='series-'+require('node:crypto').randomUUID();
  const state={schema_version:1,revision:'r1',series:[{id,name:'Golf <b>tips</b>',projects:['old','new','mid','video-only','plain'],notes:''}]};

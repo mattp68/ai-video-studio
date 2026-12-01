@@ -8,9 +8,9 @@ Projects uses the same controls as the Reference Library:
 
 - **Status** tabs: All projects, In progress, To review, Approved & final. A project whose notes changed waits under To review until its assistant reconciles them.
 - **Search** matches a project's title, subtitle, summary and series name.
-- **Series** and **Format** are searchable checkbox menus. Choices within one menu match any checked value; the two menus combine. **Not in a series** finds projects that have none. **Manage**, beside the Series label, opens the series overview.
-- **Sort by**: Newest (the default), Oldest, Recently updated, Name A–Z.
-- Active Series and Format choices show as chips; **Clear filters** resets status, series and format and keeps search and sort.
+- **Series** and **Format** are searchable checkbox menus. Choices within one menu match any checked value; the two menus combine. **Not in a series** finds projects that have none. The Series menu ends with **New series**; a typed name that matches no series becomes **New series “name”**, which opens the create window with that name filled in. **Manage**, beside the Series label, opens the series overview.
+- **Sort by**: Newest (the default), Oldest, Last updated, Name A–Z. It sits under the Format menu and matches its width.
+- Active Series and Format choices show as chips beside the project count; **Clear filters** there resets status, series and format and keeps search and sort.
 
 The browser remembers these choices in `ai-video-studio-project-filters-v1`. They never change projects, series or the library.
 
@@ -25,7 +25,7 @@ Nothing is written back to projects.json. Recover an older project's `created_at
 
 ## Working with series in the Studio
 
-- **Create:** Manage → **+ New series**, or **Add to series** on a project → **Create a series…**. A name is all it needs.
+- **Create:** **New series** at the end of the Series menu, Manage → **New series**, or **Add to series** on a project → **Create a series…**. A name is all it needs, and the new series opens ready for **Add existing projects**.
 - **Add existing projects:** open the series and choose **Add existing projects** to pick several at once from a list with each project's picture, format, status and last update, or use **Add to series** on a project page. A project that is already in another series moves only when you choose it; the dialog says so first.
 - **Open a series:** choose it in the Series filter, click its name on a project card, use **Open** in Manage, or open a copied `#series=` link. The series header shows the covers of its three newest projects, its project count and notes, with **New episode**, **Add existing projects**, **Copy series for chat**, Rename and Remove series.
 - **Manage:** rename, view and remove projects (with Undo), and remove a series. Removing a series never changes its projects; **Removed series** restores it. A project that joined another series meanwhile stays there.
