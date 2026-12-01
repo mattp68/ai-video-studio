@@ -151,6 +151,22 @@ class RegisterOrderTest(unittest.TestCase):
         register.register('project', self.descriptor('newest', 'Newest'))
         self.assertEqual([p['id'] for p in self.projects()], ['newest', 'newer', 'recent', 'middle', 'oldest'])
 
+    def test_projects_get_a_creation_date_that_replacements_keep(self):
+        register.register('project', self.descriptor('dated', 'Dated'))
+        created = next(p for p in self.projects() if p['id'] == 'dated')['created_at']
+        self.assertIsNotNone(index.when(created))
+        register.register('project', self.descriptor('dated', 'Dated, revised'), replace=True)
+        self.assertEqual(next(p for p in self.projects() if p['id'] == 'dated')['created_at'], created)
+        # An older project without a saved date stays undated instead of getting today's date.
+        register.register('project', self.descriptor('middle', 'Middle, revised'), replace=True)
+        self.assertNotIn('created_at', next(p for p in self.projects() if p['id'] == 'middle'))
+        manifest = self.descriptor('bad-date', 'Bad date')
+        manifest.write_text(json.dumps(json.loads(manifest.read_text(encoding='utf-8')) | {'created_at': 'yesterday'}), encoding='utf-8')
+        before = self.registry.read_bytes()
+        with self.assertRaisesRegex(ValueError, 'ISO date'):
+            register.register('project', manifest)
+        self.assertEqual(self.registry.read_bytes(), before)
+
     def test_replacement_keeps_its_position(self):
         register.register('project', self.descriptor('middle', 'Middle, revised'), replace=True)
         projects = self.projects()

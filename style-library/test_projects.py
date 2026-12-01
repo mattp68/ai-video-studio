@@ -1,6 +1,8 @@
 """Project handoff boundaries: stale notes, explicit files, confinement and seekable previews."""
 import copy
+from datetime import datetime, timezone
 import hashlib
+import os
 import http.client
 import json
 from pathlib import Path
@@ -70,6 +72,31 @@ class ProjectsTest(unittest.TestCase):
         self.assertEqual(p['state'], 'review')
         with self.assertRaisesRegex(ValueError, 'Stale navigation'):
             index.validate()
+
+    def test_projects_report_created_and_updated_dates_without_writing(self):
+        self.record['created_at'] = '2026-11-01T10:00:00+00:00'
+        self.save()
+        before = self.registry.read_bytes()
+        later = datetime(2026, 11, 20, 9, 30, tzinfo=timezone.utc).timestamp()
+        os.utime(self.project / 'review.mp4', (later, later))
+        os.utime(self.project / 'STATUS.md', (later - 600, later - 600))
+        p = index.public_index()['projects'][0]
+        self.assertEqual((p['created_at'], p['created_source']), ('2026-11-01T10:00:00+00:00', 'registered'))
+        self.assertEqual(index.when(p['updated_at']).timestamp(), later)
+        self.record['review_decision'] = {'action': 'approve', 'at': '2026-11-25T08:00:00+00:00'}
+        self.save()
+        self.assertEqual(index.public_index()['projects'][0]['updated_at'], '2026-11-25T08:00:00+00:00')
+        # Older projects have no saved date; the folder's creation time stands in where the disk records one.
+        del self.record['created_at']
+        self.save()
+        before = self.registry.read_bytes()
+        p = index.public_index()['projects'][0]
+        if hasattr(os.stat_result, 'st_birthtime'):
+            self.assertEqual(p['created_source'], 'folder')
+            self.assertIsNotNone(index.when(p['created_at']))
+        else:
+            self.assertEqual((p['created_at'], p['created_source']), (None, None))
+        self.assertEqual(self.registry.read_bytes(), before)
 
     def test_missing_file_is_visible_as_unavailable(self):
         (self.project / 'review.mp4').unlink()

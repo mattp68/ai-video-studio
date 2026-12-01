@@ -81,6 +81,17 @@ def register_locked(kind, manifest, replace, techniques=None):
         previous_reference = data[key][existing].get('reference_id') if existing is not None else None
         if previous_reference:
             item.setdefault('reference_id', previous_reference)
+        # Projects sort by this date. Keep a saved one; never synthesize one for an older record.
+        previous_created = data[key][existing].get('created_at') if existing is not None else None
+        if previous_created:
+            item['created_at'] = previous_created
+        elif item.get('created_at'):
+            if index.when(item['created_at']) is None:
+                raise ValueError('Use an ISO date for the project creation date.')
+        elif existing is None:
+            item['created_at'] = datetime.now(timezone.utc).isoformat()
+        else:
+            item.pop('created_at', None)
         if not item.get('reference_id'):
             matches = library.project_reference_candidates(item, catalog)
             if len(matches) > 1:raise ValueError('More than one library entry matches this checkpoint. Reconcile them before registration.')

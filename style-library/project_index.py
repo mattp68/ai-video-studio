@@ -1,5 +1,6 @@
 """Read-only navigation over explicit project checkpoints; production notes stay authoritative."""
 from pathlib import Path
+from datetime import datetime, timezone
 import copy
 import hashlib
 import json
@@ -196,6 +197,50 @@ def choose_cover(project, expose):
     return {}
 
 
+def when(value):
+    """A timezone-aware datetime from a saved ISO date, or None."""
+    if not isinstance(value, str) or not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(value.replace('Z', '+00:00'))
+    except ValueError:
+        return None
+    return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
+
+
+def project_dates(project, mtimes=None):
+    """Dates for sorting Projects. Read-only: nothing is written back to the registry.
+
+    created_at is the date register.py saved for the project. Older projects have none, so the
+    project folder's creation time stands in where the file system records one (created_source
+    says which). updated_at is the newest registered file or saved review decision. mtimes holds
+    modification times the caller already read for registered paths, so files are not looked up twice."""
+    created, source = when(project.get('created_at')), 'registered'
+    if created is None:
+        source = None
+        try:
+            born = (STUDIO / 'projects' / project['id']).stat().st_birthtime
+            created, source = datetime.fromtimestamp(born, timezone.utc), 'folder'
+        except (AttributeError, OSError, ValueError, OverflowError):
+            pass
+    latest, known = None, mtimes or {}
+    for relative in files(project):
+        try:
+            stamp = known[relative] if relative in known else resolve(project, relative).stat().st_mtime
+            changed = datetime.fromtimestamp(stamp, timezone.utc)
+        except (OSError, ValueError, OverflowError):
+            continue
+        latest = changed if latest is None or changed > latest else latest
+    decided = when((project.get('review_decision') or {}).get('at'))
+    if decided and (latest is None or decided > latest):
+        latest = decided
+    # A copied folder can be newer than the files in it; a project is never updated before it began.
+    if created and (latest is None or created > latest):
+        latest = created
+    return {'created_at': created.isoformat() if created else None, 'created_source': source,
+            'updated_at': latest.isoformat() if latest else None}
+
+
 def cataloged_examples(source_path):
     """Technique examples in the library whose source is this exact project file."""
     global _CATALOG_COUNTS
@@ -253,15 +298,20 @@ def public_index():
 def _public_index():
     data = copy.deepcopy(registry())
     for project in data['projects']:
-        registered = files(project)
+        registered, mtimes = files(project), {}
         def expose(record):
             try:
-                resolve(project, record['path'])
+                target = resolve(project, record['path'])
                 record['url'] = f"/project-assets/{project['id']}/{hashlib.sha256(record['path'].encode()).hexdigest()}"
                 record['available'] = True
             except (OSError, ValueError):
                 record['available'] = False
                 record.pop('url', None)
+                return
+            try:
+                mtimes[record['path']] = target.stat().st_mtime
+            except OSError:
+                pass  # The date falls back to a fresh lookup; availability is unaffected.
         project['stale'] = False
         for note in project.get('source_notes', []):
             expose(note)
@@ -282,6 +332,8 @@ def _public_index():
                 expose(download)
             if artifact.get('frames'):
                 artifact['available'] = all(f['available'] for f in artifact['frames'])
+        # Dates reuse the file lookups above instead of resolving every registered file again.
+        project.update(project_dates(project, mtimes))
         # Compute the revision from the raw entry, never from response-only URLs/availability.
         raw = next(p for p in registry()['projects'] if p['id'] == project['id'])
         project['review'] = review_options(raw)

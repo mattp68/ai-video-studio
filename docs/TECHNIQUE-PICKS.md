@@ -9,7 +9,7 @@ You stay in charge:
 - **Swap or drop any pick.** Leave a note on that storyboard scene ("use the orbit here instead", "no effect here") or say it in chat.
 - **Your own picks come first.** Inspiration you chose in Start a project, library links you copied into chat and borrowing notes you saved always win over anything the chat finds.
 - **Fresh ideas when nothing fits.** The chat borrows only when a technique really suits the moment. Otherwise it designs something new and labels it **new**. After you approve the video, new moves are added to your library like any other technique, so every video you finish makes the next one easier.
-- **Variety.** The chat avoids repeating a move from your last few projects unless you ask for it ("use the same zoom as last time").
+- **Variety.** The chat avoids repeating a move from your last few projects unless you ask for it ("use the same zoom as last time"). In a series, the recurring moves its notes record are part of the show and are kept on purpose (docs/SERIES.md).
 - **Creator packs.** Pack techniques are recreated with your own footage, following the pack's license. The pack's videos never end up in your export unless its license allows it.
 - **Turn it off.** Untick **Borrow techniques from my library** in Start a project, or tell the chat "no library techniques". It then uses only the inspiration you chose.
 
