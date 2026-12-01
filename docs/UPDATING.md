@@ -120,3 +120,21 @@ Changes scripts/register.py, style-library/review_actions.py, style-library/proj
 `register.py project --replace` now keeps a project's saved review_decision and approval-state.json instead of refusing the replacement. It refuses a descriptor that drops an approved checkpoint, changes its version or files, or edits the decision, and nothing is written when it refuses. Final approval adopts the project's own unlinked library entry when the prepared library ID matches. It never adopts another project's entry, a saved reference or an archived version. /projects.json adds cover or cover_video and cover_source; older interface code ignores them. Existing registries show their thumbnails once the studio restarts.
 
 Rollback restores the previous source files and restarts the studio. Decisions, library entries and registrations made with beta.18 stay valid with beta.17 code, which reads the same fields.
+
+### Beta.18 → beta.19 — series, Projects filters and collections you can fill
+
+Changes:
+- the Studio interface (studio.js, app.js, collections-ui.js, collection-model.js, library-filter-ui.js, start-ui.js, index.html and their CSS), with the new project-filter-model.js, series-ui.js and series.css;
+- style-library/serve.py, style-library/project_index.py, scripts/register.py and the new style-library/project_series.py;
+- docs/SERIES.md, docs/COLLECTIONS.md, AGENTS.md, docs/HANDOFF.md, docs/TECHNIQUE-PICKS.md, style-library/PROJECT-NAVIGATION.md, release-files.txt and .gitignore;
+- their tests.
+
+There is no dependency, renderer or owner-data change, and no setup rerun. Restart the studio afterwards so the server offers `/series`. Reconcile the new "Project series" paragraph in AGENTS.md and the instruction paragraphs with any local wording rather than overwriting it.
+
+Preserve the optional private style-library/series.json, with every series ID, project membership, notes revision and removed marker. Setup creates no series seed, and updated source reads the file only when present. Older source ignores it. Rollback must keep it, so restoring compatible source later resumes the same series.
+
+`/projects.json` gains read-only `created_at`, `created_source` and `updated_at` fields. `register.py project` saves `created_at` for a new project and keeps a saved one on `--replace`. Projects registered earlier get no new field: the folder's creation time stands in where the file system records one. Nothing is written to projects.json during the update.
+
+The browser remembers Projects filters in `ai-video-studio-project-filters-v1`, separate from the library's filter key. No collection records are migrated. The new Add pickers write only exact memberships that Save to collection could already write.
+
+Rollback restores the previous source files, removes the seven files beta.19 added and restarts the studio. Projects, collections and registrations made with beta.19 stay valid with beta.18 code, which ignores series.json. A project re-registered with `--replace` while on beta.18 loses its saved `created_at`, and after upgrading again its folder's date stands in.

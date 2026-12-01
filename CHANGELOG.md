@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.1.0-beta.19 — Series, Projects filters and collections you can fill — 2026-12-01
+
+- **Series.** Group your own projects into a series: a recurring show, a launch run or a whole brand. Each project belongs to one series.
+  - Create one with **New series** at the end of the Series menu, from Manage, or with **Add to series** on a project.
+  - **Add existing projects** picks several at once, with each project's picture, format, status and last update. A project already in another series moves only when you choose it, and the window says so first.
+  - A series header shows its three newest covers, its project count and notes. **New episode** opens Start a project inside that series.
+  - **Copy series for chat** gives your editing chat an exact `#series=` link. The chat reads the series notes and the latest finished project to keep the recurring look, then adds the new project to the series (`python3 style-library/project_series.py`).
+  - Removing a series never changes its projects, and **Removed series** restores it.
+- **Projects filters like the library.**
+  - Status tabs: All projects, In progress, To review, Approved & final.
+  - A search that also matches series names.
+  - Series and Format menus, and **Sort by** (Newest, Oldest, Last updated, Name A–Z), all on one row.
+  - Active choices show as chips with **Clear filters**. The browser remembers them; they never change your projects.
+- **Project dates.** `scripts/register.py project` saves a project's creation date and keeps it when the project is replaced. Older projects use their folder's creation time where the file system records one; otherwise they sort after dated projects. Nothing is written back to projects.json.
+- **Pick up where you left off** replaces Welcome back and Ready for your attention.
+  - It shows up to three projects in progress or waiting for review, most recently updated first.
+  - **See all N to review** filters the list below.
+  - When nothing is unfinished, it says "All caught up."
+- **Reference Library toolbar:** search, Collections, Sort by and Filters on one row.
+- **Collections you can fill from the library.**
+  - The Collections menu ends with **New collection**, and creating one opens it.
+  - Choosing one collection shows a header with **Add techniques**, **Add videos** or **Add carousels**, which opens a picker with pictures, search and checkboxes.
+  - Collections stay exact: a technique adds the example its card shows, and a video or carousel adds the whole reference. Nothing moves, because an item can be in any number of collections.
+  - The video and carousel pickers have **My work / Other creators / All**. Their search also matches @handles and tags.
+  - Creator packs can't be added to.
+- The collection windows use the same frame as the series windows, and the script font is gone from them and from the library's empty-state heading.
+
+### Upgrading from beta.18
+
+Follow docs/UPDATING.md. This is a source-only update: no dependency, renderer or owner-data change, and no setup rerun. Restart the studio afterwards, because the studio server gains the series endpoints. Series are saved in `style-library/series.json`, which is created when you make your first series; keep it with your other owner files during later updates and rollbacks.
+
+
 ## 0.1.0-beta.18 — Approvals that keep your project moving, and project thumbnails — 2026-11-23
 
 - After you approve a spoken cut or a storyboard in the Studio, or reopen a version for changes, your editing chat can now add the next stage. Before, the chat's registration step (`scripts/register.py project --replace`) refused any project with a saved decision, so the storyboard or the next version could not be added. Your approvals and their exact files stay as they are: the chat cannot drop or change an approved file or edit a saved decision, and new work gets its own version. Refreshing notes on an approved checkpoint keeps its approved state, so a final project stays final.

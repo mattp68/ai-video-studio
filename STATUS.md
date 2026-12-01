@@ -1,4 +1,12 @@
-# AI Video Studio — 0.1.0-beta.18
+# AI Video Studio — 0.1.0-beta.19
+
+Projects can be grouped into series: a recurring show, a launch run or a whole brand. A series header shows its newest covers and notes. **New episode** starts a project inside it, and a copied `#series=` link tells the editing chat which look to keep. Projects now filter like the Reference Library: status tabs, search, Series and Format menus, and Sort by on one row. Each project has a creation and a last-updated date. **Pick up where you left off** replaces Welcome back with your three most recent unfinished projects.
+
+Collections can be filled from the library. **New collection** sits in the Collections menu, and a chosen collection offers **Add techniques**, **Add videos** or **Add carousels**. Membership stays exact: a technique adds the example its card shows, and a video or carousel adds the whole reference. The video and carousel pickers have My work / Other creators, and their search matches @handles and tags.
+
+There is no owner-data migration and nothing is deleted. Series are saved in `style-library/series.json` once you make one. Dependency pins and renderer code are unchanged, so no setup rerun is needed; restart the studio after updating. The numbered GitHub release is authoritative for publication state.
+
+## Previous release — 0.1.0-beta.18
 
 Approving a step in the Studio no longer stops the project. After you approve a spoken cut or a storyboard, or reopen a version for changes, your editing chat can add the next stage. Before, its registration step refused any project with a saved decision. Every approval stays as it is: the chat cannot drop or change a file you approved, and new work gets its own version.
 
@@ -7,13 +15,3 @@ Approving a step in the Studio no longer stops the project. After you approve a 
 Projects show a thumbnail even without a chosen cover: the library poster, the prepared poster, a storyboard frame or a frame from about one second into the video. Nothing is generated or written. A project with no picture at all, such as a script that hasn't been recorded, keeps the placeholder.
 
 There is no owner-data migration and nothing is deleted. Dependency pins and renderer code are unchanged, so no setup rerun is needed. The numbered GitHub release is authoritative for publication state.
-
-## Previous release — 0.1.0-beta.17
-
-Your editing chat now picks techniques from your Reference Library when it plans a storyboard, borrowing one wherever it fits a scene and designing something new where nothing does. Each storyboard scene shows its pick, whose example it is, a link to that exact example and why it fits, or **New** for a move designed from scratch. Your own inspiration comes first, any pick can be swapped or dropped, and picks can be turned off in Start a project or in chat. The lookup only reads the library and uses no AI. See docs/TECHNIQUE-PICKS.md.
-
-The renderer moves from HyperFrames 0.9.16 to 0.9.71. The studio's sample renders pixel-identical, and real iPhone HDR footage and an 80-second edit kept the same frames, duration and audio sync. Renders of 4K footage use much less temporary disk. Scripts and scene files a composition loads must now sit inside its folder, and a render that would miss one stops with an error instead of producing a broken video. A mix that peaks above -1 dBFS keeps up to about 2 dB more peak. The two moderate npm advisories in the editor's local server are cleared. See docs/TOOLING.md.
-
-Windows gets early support. Saved library paths always use forward slashes, every studio text file is read and written as UTF-8, and setup now completes on Windows. In CI on Windows, setup, the smoke test's edit and render, and the full Python and UI suites pass, including creator pack install and removal. It has not yet been used on a real Windows PC, and on-device transcription stays Apple Silicon only. Nothing changes on macOS or Linux.
-
-There is no owner-data migration and nothing is deleted. A media installation runs full setup once, which downloads the new render browser (about 200 MB). The numbered GitHub release is authoritative for publication state.
