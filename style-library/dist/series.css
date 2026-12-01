@@ -1,18 +1,16 @@
 /* Projects filters and owner series. Reuses the library filter menus and field styles. */
 .project-list>.project-filters{display:inline-flex;margin-top:18px;max-width:100%;overflow-x:auto}
-/* One grid for the controls and the results row, so Sort by lines up with Format at every width. */
-.project-toolbar.library-toolbar{display:grid;grid-template-columns:minmax(180px,1fr) minmax(170px,230px) minmax(150px,190px);align-items:end;gap:16px 12px;margin:14px 0 20px}
+/* Search, Series, Format and Sort by share one row. The search takes a little more room than each menu, not the whole row. */
+.project-toolbar.library-toolbar{display:grid;grid-template-columns:minmax(220px,1.6fr) repeat(3,minmax(150px,1fr));align-items:end;gap:12px;margin:14px 0 0}
 .project-toolbar .search-wrap{width:auto}
 .project-toolbar #project-search{width:100%;height:44px;font-size:13px;border-color:#d9dccf;padding:11px 12px 11px 38px}
 .project-toolbar .collection-filter-heading{min-height:21px}
-.project-toolbar .project-result-summary{grid-column:1/3;align-self:center;min-height:44px}
-.project-clear-filters{font-size:12px;padding:6px 0;white-space:nowrap}
-.project-sort{grid-column:3;align-self:center;display:flex;align-items:center;gap:6px;height:44px;min-width:0;padding:0 0 0 14px;background:#fafbf5;border:1px solid #cdd6bd;border-radius:7px;font-size:12px;color:#7b866e;cursor:pointer;transition:background .15s,border-color .15s}
-.project-sort:hover{background:#f1f4e9;border-color:#a8b98b}
-.project-sort:focus-within{border-color:#8d9f72;box-shadow:inset 0 0 0 1px #8d9f72}
-.project-sort span{white-space:nowrap}
-.project-sort select{flex:1;min-width:0;height:100%;appearance:none;-webkit-appearance:none;border:0;border-radius:0 7px 7px 0;background:transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23425332' stroke-width='1.5'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center;padding:0 38px 0 0;font-size:13px;color:#425332;cursor:pointer;text-overflow:ellipsis}
-.project-sort select:focus,.project-sort select:focus-visible{outline:none}
+.project-result-row{margin:14px 0 18px}
+.project-clear-filters,.library-clear-filters{font-size:12px;padding:6px 0;white-space:nowrap}
+/* Sort by, styled like the filter menus beside it. Shared by Projects and the Reference Library. */
+.toolbar-sort select{width:100%;height:44px;appearance:none;-webkit-appearance:none;background:#fafbf5 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23425332' stroke-width='1.5'%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3C/svg%3E") no-repeat right 13px center;border:1px solid #cdd6bd;border-radius:7px;padding:0 38px 0 14px;font-size:13px;color:#425332;cursor:pointer;text-overflow:ellipsis;transition:background-color .15s,border-color .15s}
+.toolbar-sort select:hover{background-color:#f1f4e9;border-color:#a8b98b}
+.toolbar-sort select:focus-visible{outline:1px solid #73835d;outline-offset:2px}
 #series-status{margin:0 0 16px}
 .project-card-meta{display:inline-flex;align-items:center;min-width:0;flex-wrap:wrap}.project-card-meta>[aria-hidden=true]{padding:0 6px}
 .project-card-series{background:none;border:0;padding:0;font:inherit;color:#566b3c;cursor:pointer;text-decoration:underline;text-decoration-color:#c8d2b6;text-underline-offset:2px;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -126,11 +124,11 @@
 .start-series select{width:100%;min-height:44px;border:1px solid #cbd5bb;border-radius:7px;padding:10px 12px;background:#fafbf6;font:inherit;color:inherit}
 .start-series .start-field-help{margin:0}
 
-@media(max-width:900px){.project-toolbar.library-toolbar{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.project-toolbar .search-wrap{grid-column:1/-1}.project-toolbar .project-result-summary{grid-column:1}.project-sort{grid-column:2}}
+@media(max-width:900px){.project-toolbar.library-toolbar{grid-template-columns:repeat(3,minmax(0,1fr))}.project-toolbar .search-wrap{grid-column:1/-1}}
 @media(max-width:730px){.project-heading-actions{justify-content:flex-start;margin-top:14px}}
 @media(max-width:550px){
  .project-list>.project-filters{display:grid;grid-template-columns:1fr 1fr;width:100%;overflow:visible}.project-list>.project-filters button{white-space:normal}
- .project-toolbar.library-toolbar{grid-template-columns:minmax(0,1fr);row-gap:12px}.project-toolbar .search-wrap,.project-toolbar .collection-filter,.project-sort,.project-toolbar .project-result-summary{grid-column:1}.project-toolbar .project-result-summary{order:1;min-height:0}
+ .project-toolbar.library-toolbar{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 10px}.project-toolbar>.collection-filter:nth-child(2){grid-column:1/-1}.project-toolbar>.toolbar-sort{grid-column:2}.project-result-row{margin:12px 0 16px}
  .series-header{padding:18px;gap:14px 16px}.series-header.has-covers .series-header-actions{grid-column:1/-1}.series-cover-stack{grid-row:1}.series-thumb-stack{width:48px;height:68px}.series-cover-stack .series-thumb+.series-thumb{margin-left:-20px}.series-header-copy h2{font-size:22px}.series-header-actions>button{flex:1 1 auto}
  .series-dialog{width:calc(100vw - 20px);max-height:calc(100dvh - 20px)}
  .series-dialog-head{padding:18px 18px 16px}.series-dialog-head h2{font-size:22px}.series-dialog-body{padding:18px}.series-add-list{margin:12px -18px 0;padding:0 6px 10px}.series-dialog-foot{padding:14px 18px max(18px,env(safe-area-inset-bottom));gap:18px}

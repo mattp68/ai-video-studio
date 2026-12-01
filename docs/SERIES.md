@@ -9,7 +9,7 @@ Projects uses the same controls as the Reference Library:
 - **Status** tabs: All projects, In progress, To review, Approved & final. A project whose notes changed waits under To review until its assistant reconciles them.
 - **Search** matches a project's title, subtitle, summary and series name.
 - **Series** and **Format** are searchable checkbox menus. Choices within one menu match any checked value; the two menus combine. **Not in a series** finds projects that have none. The Series menu ends with **New series**; a typed name that matches no series becomes **New series “name”**, which opens the create window with that name filled in. **Manage**, beside the Series label, opens the series overview.
-- **Sort by**: Newest (the default), Oldest, Last updated, Name A–Z. It sits under the Format menu and matches its width.
+- **Sort by**: Newest (the default), Oldest, Last updated, Name A–Z. It shares one row with the search box and the Series and Format menus; the Reference Library toolbar uses the same row.
 - Active Series and Format choices show as chips beside the project count; **Clear filters** there resets status, series and format and keeps search and sort.
 
 The browser remembers these choices in `ai-video-studio-project-filters-v1`. They never change projects, series or the library.
