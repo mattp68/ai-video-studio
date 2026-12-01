@@ -208,12 +208,13 @@ def when(value):
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=timezone.utc)
 
 
-def project_dates(project):
+def project_dates(project, mtimes=None):
     """Dates for sorting Projects. Read-only: nothing is written back to the registry.
 
     created_at is the date register.py saved for the project. Older projects have none, so the
     project folder's creation time stands in where the file system records one (created_source
-    says which). updated_at is the newest registered file or saved review decision."""
+    says which). updated_at is the newest registered file or saved review decision. mtimes holds
+    modification times the caller already read for registered paths, so files are not looked up twice."""
     created, source = when(project.get('created_at')), 'registered'
     if created is None:
         source = None
@@ -222,10 +223,11 @@ def project_dates(project):
             created, source = datetime.fromtimestamp(born, timezone.utc), 'folder'
         except (AttributeError, OSError, ValueError, OverflowError):
             pass
-    latest = None
+    latest, known = None, mtimes or {}
     for relative in files(project):
         try:
-            changed = datetime.fromtimestamp(resolve(project, relative).stat().st_mtime, timezone.utc)
+            stamp = known[relative] if relative in known else resolve(project, relative).stat().st_mtime
+            changed = datetime.fromtimestamp(stamp, timezone.utc)
         except (OSError, ValueError, OverflowError):
             continue
         latest = changed if latest is None or changed > latest else latest
@@ -296,15 +298,20 @@ def public_index():
 def _public_index():
     data = copy.deepcopy(registry())
     for project in data['projects']:
-        registered = files(project)
+        registered, mtimes = files(project), {}
         def expose(record):
             try:
-                resolve(project, record['path'])
+                target = resolve(project, record['path'])
                 record['url'] = f"/project-assets/{project['id']}/{hashlib.sha256(record['path'].encode()).hexdigest()}"
                 record['available'] = True
             except (OSError, ValueError):
                 record['available'] = False
                 record.pop('url', None)
+                return
+            try:
+                mtimes[record['path']] = target.stat().st_mtime
+            except OSError:
+                pass  # The date falls back to a fresh lookup; availability is unaffected.
         project['stale'] = False
         for note in project.get('source_notes', []):
             expose(note)
@@ -316,7 +323,6 @@ def _public_index():
         cover = choose_cover(project, expose)
         project.pop('cover', None)
         project.update(cover)
-        project.update(project_dates(project))
         for artifact in project.get('artifacts', []):
             if artifact.get('path'):
                 expose(artifact)
@@ -326,6 +332,8 @@ def _public_index():
                 expose(download)
             if artifact.get('frames'):
                 artifact['available'] = all(f['available'] for f in artifact['frames'])
+        # Dates reuse the file lookups above instead of resolving every registered file again.
+        project.update(project_dates(project, mtimes))
         # Compute the revision from the raw entry, never from response-only URLs/availability.
         raw = next(p for p in registry()['projects'] if p['id'] == project['id'])
         project['review'] = review_options(raw)
