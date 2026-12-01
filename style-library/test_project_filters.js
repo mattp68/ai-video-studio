@@ -51,6 +51,20 @@ test('date sorts put undated projects last in their saved order; names sort natu
  assert.deepEqual(projects.map(p=>p.id),['undated-a','older','undated-b','newer'],'sorting never reorders the saved list');
 });
 
+test('Pick up where you left off lists unfinished work, most recently changed first',()=>{
+ const projects=[
+  project('final',{state:'final',updated_at:'2026-11-30T12:00:00Z'}),
+  project('old-review',{state:'review',updated_at:'2026-10-01T00:00:00Z'}),
+  project('undated',{state:'in_progress'}),
+  project('fresh',{state:'in_progress',updated_at:'2026-11-29T00:00:00Z'}),
+  project('changed-final',{state:'final',stale:true,updated_at:'2026-11-28T00:00:00Z'}),
+  project('canceled',{state:'canceled',updated_at:'2026-11-30T13:00:00Z'})
+ ];
+ assert.deepEqual(model.recent(projects).map(p=>p.id),['fresh','changed-final','old-review'],'final and canceled work stays out; changed notes count as waiting');
+ assert.deepEqual(model.recent(projects,5).map(p=>p.id),['fresh','changed-final','old-review','undated'],'undated projects come last');
+ assert.deepEqual(model.recent([project('done',{state:'approved'})]),[]);
+});
+
 test('a filter menu whose page re-rendered is rebuilt, and an empty menu can explain itself',()=>{
  class Node{
   constructor(tag='div'){this.tag=tag;this.children=[];this.attributes={};this.style={};this.value='';this.hidden=false;this.classList={toggle(){}};this.isConnected=true;}
