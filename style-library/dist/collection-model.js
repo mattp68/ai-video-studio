@@ -33,6 +33,24 @@ const CollectionModel=(()=>{
   if(members.some(m=>m.kind==='reference'))return null;
   return members[0]||null;
  }
- return {snapshot,sameSource,exampleMember,referenceMembers,referenceMember,focus};
+ // Add to a collection: items of one kind the collection doesn't hold yet. A technique adds the example
+ // its card shows (exact membership, like Save to collection); a video or carousel adds the whole reference.
+ function addable(c,kind,items,entries,techniques,featured){
+  const rows=[];
+  for(const it of items){
+   if(kind==='techniques'){
+    if(it.examples.some(x=>exampleMember(c,it,x,entries)))continue;
+    const x=featured(it),e=x&&entries.find(e=>e.id===x.style_id);
+    // The studio rejects an example whose source moved since analysis; leave those to a recheck.
+    if(!e||(x.source_path??null)!==(e.media_path??null)||(x.source_version??null)!==(e.version??null))continue;
+    rows.push({id:it.id,item:it,example:x,entry:e,member:{kind:'example',technique_id:it.id,example_id:x.id,source:snapshot(e,x)}});
+   }else{
+    if(referenceMembers(c,it,techniques,entries).some(m=>m.kind==='reference'))continue;
+    rows.push({id:it.id,item:it,example:null,entry:it,member:{kind:'reference',reference_id:it.id,source:snapshot(it)}});
+   }
+  }
+  return rows;
+ }
+ return {snapshot,sameSource,exampleMember,referenceMembers,referenceMember,focus,addable};
 })();
 if(typeof module!=='undefined')module.exports=CollectionModel;

@@ -10,7 +10,7 @@ test('library sorting uses original added dates, with stable undated entries and
  ].map(e=>({subtitle:'',creator:'Owner',summary:'',tags:[],traits:{},...e}));
  const nodes=new Map(),node=key=>{if(!nodes.has(key))nodes.set(key,{value:'all'});return nodes.get(key);};
  node('#search').value='';node('#library-sort').value='newest';
- const context={$:node,view:'videos',collection:'mine',entries,techniques:[],viewEntries:()=>entries,matchesSource:()=>true,
+ const context={$:node,window:{},view:'videos',collection:'mine',entries,techniques:[],viewEntries:()=>entries,matchesSource:()=>true,
   hasCollectionFilter:()=>false,referenceMatchesFacets:()=>true,updateFilterWidgets(){},rememberFilters(){},activeLibraryFilters:()=>[],collectionMatchesReference:()=>true,referenceCategories:()=>[],renderActiveFilters(){},updateSelection(){},videoCard:e=>'['+e.id+']'};
  runInNewContext(app.slice(start,end),context);context.render();
  assert.equal(node('#gallery').innerHTML,'[newer][older][undated-one][undated-two]');
@@ -776,6 +776,20 @@ test('a collection retains one exact example without importing its family or cha
  assert.equal(f.entries[1].collection,'reference');
  const changed={...t.examples[2],end:99};assert.equal(collectionModel.exampleMember(f.pack,t,changed,f.entries),false);
  assert.equal(collectionModel.sameSource(f.pack.members[0].source,{...collectionModel.snapshot(f.entries[1],t.examples[2]),sha256:null}),false);
+});
+test('Add to collection offers what a collection lacks: a technique as the example its card shows, a video as a whole reference',()=>{
+ const f=collectionFixture(),t=f.techniques[0],featured=family=>family.examples[0];
+ const personal={id:'col-mine',kind:'personal',members:[]};
+ const [row]=collectionModel.addable(personal,'techniques',f.techniques,f.entries,f.techniques,featured);
+ assert.deepEqual(row.member,{kind:'example',technique_id:'family',example_id:'first',source:collectionModel.snapshot(f.entries[0],t.examples[0])});
+ assert.equal(collectionModel.addable(f.pack,'techniques',f.techniques,f.entries,f.techniques,featured).length,0,'a technique with any example already saved is not offered again');
+ const moved={...t,examples:[{...t.examples[0],source_version:'v0'},...t.examples.slice(1)]};
+ assert.equal(collectionModel.addable(personal,'techniques',[moved],f.entries,[moved],featured).length,0,'an example whose source changed waits for a recheck');
+ const videos=f.entries.filter(e=>e.asset_type!=='carousel');
+ assert.deepEqual(collectionModel.addable(personal,'videos',videos,f.entries,f.techniques).map(r=>r.member),videos.map(e=>({kind:'reference',reference_id:e.id,source:collectionModel.snapshot(e)})));
+ assert.deepEqual(collectionModel.addable(f.pack,'videos',videos,f.entries,f.techniques).map(r=>r.id),['video-a','video-b'],'one saved example does not count as the whole video');
+ const whole={members:[{kind:'reference',reference_id:'video-a',source:collectionModel.snapshot(f.entries[0])}]};
+ assert.deepEqual(collectionModel.addable(whole,'videos',videos,f.entries,f.techniques).map(r=>r.id),['video-b']);
 });
 test('collection matching controls card count, poster, copy, plus and detail rows together',()=>{
  const f=collectionFixture(),h=referenceCatalogHarness(f);
