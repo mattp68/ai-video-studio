@@ -261,6 +261,9 @@ function filterItems(key){
 function updateFilterWidgets(){
  const config={};
  for(const [id,key,label,empty] of [['creator-filter','creator','Creators','All creators'],['category-filter','category','Categories','All categories'],['technique-filter','techniques','Techniques','All techniques'],['saved-collection-filter','saved','Collections','All collections']])config[id]={label,empty,placeholder:'Search '+label.toLowerCase(),values:libraryFilters[key],items:filterItems(key),change:values=>setLibraryFacet(key,values)};
+ // The Collections menu ends with New collection once collections have loaded, like the Series menu in Projects.
+ const ready=!!window.LibraryCollections?.loaded;
+ Object.assign(config['saved-collection-filter'],{placeholder:'Find or name a collection',none:ready?'No collections yet.':'Loading collections…',create:ready?{label:'New collection',run:name=>window.LibraryCollections.create(name)}:null});
  window.LibraryFilterUI?.sync(config);
 }
 function updateControls(){
@@ -294,7 +297,7 @@ function render(){
  visible.sort((a,b)=>{if(mode==='name')return a.title.localeCompare(b.title);const x=date(a),y=date(b);if(x===null&&y===null)return 0;if(x===null)return 1;if(y===null)return -1;return mode==='oldest'?x-y:y-x;});
  renderActiveFilters();updateFilterWidgets();
  const noun=view==='videos'?'video':view==='carousels'?'carousel':'technique',filtered=activeLibraryFilters().length>0;$('#result-count').textContent=visible.length+' '+noun+(visible.length===1?'':'s')+(collection==='mine'?' from my work':collection==='reference'?' from other creators':'');
- $('#empty').hidden=!!visible.length;const isNew=!entries.length&&!techniques.length;$('#library-empty-help').hidden=!isNew;$('#empty em').textContent=isNew?'Your next inspiration starts here.':'No matches this time.';$('#empty p').textContent=isNew?'Build a shelf of ideas for your next edit.':(hasCollectionFilter()?'These collections have no matching '+noun+'s with these filters. Your collection and selections are kept.':filtered?'Try another search or clear a filter.':query.length?'Try another search or clear it to browse your library.':'There are no '+noun+'s to show yet.');$('#reset').hidden=isNew||!filtered&&!query.length;$('#reset').textContent=filtered?'Clear filters':'Clear search';$('#gallery').innerHTML=visible.map(view==='techniques'?techniqueCard:videoCard).join('');updateSelection();
+ $('#empty').hidden=!!visible.length;const isNew=!entries.length&&!techniques.length;$('#library-empty-help').hidden=!isNew;$('#empty em').textContent=isNew?'Your next inspiration starts here.':'No matches this time.';$('#empty p').textContent=isNew?'Build a shelf of ideas for your next edit.':(hasCollectionFilter()?'These collections have no matching '+noun+'s with these filters. Your collection and selections are kept.':filtered?'Try another search or clear a filter.':query.length?'Try another search or clear it to browse your library.':'There are no '+noun+'s to show yet.');$('#reset').hidden=isNew||!filtered&&!query.length;$('#reset').textContent=filtered?'Clear filters':'Clear search';$('#empty-collection-add').hidden=true;window.LibraryCollections?.empty(visible.length,noun);$('#collection-header-slot').innerHTML=window.LibraryCollections?.header()||'';$('#gallery').innerHTML=visible.map(view==='techniques'?techniqueCard:videoCard).join('');updateSelection();
 }
 function setView(next){window.LibraryFilterUI?.close();if(!['videos','carousels','techniques'].includes(next))return;rememberFilters();view=next;updateControls();render();history.replaceState(null,'',viewHash());}
 function pausePreview(){const v=$('#detail-media video');if(v)v.pause();}

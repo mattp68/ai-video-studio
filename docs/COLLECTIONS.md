@@ -16,6 +16,20 @@ Source (My work / Other creators / All) and Sort remain single-choice. Source, C
 
 Membership is exact. A collection containing one example in a four-example family shows that example, its poster, count, copy target and + target. The source video appears as context without adding its other examples to the collection. Full-reference membership includes the source in Videos or Carousels but does not silently include every technique from it. Slide and moment memberships retain their positions. Filtered detail panes offer **Show all examples** as an explicit way to browse the wider library. An existing direct link remains available even when outside the current filter.
 
+## Making and filling a collection
+
+The Collections menu ends with **New collection**. A typed name that matches no collection becomes **New collection “name”** and opens the New collection window with that name filled in. Creating it opens the new collection right away.
+
+Choosing exactly one collection shows its header above the results: its newest pictures, name, item count, **Manage collections** and, for a personal collection, an Add action for the current tab. **Add techniques**, **Add videos** and **Add carousels** open the same kind of picker as Add existing projects in a series: search, pictures and checkboxes. Search matches titles, creator names, @handles and the tags on each video, so “launch” also finds videos tagged Launch series. Choices survive a new search, and items already in the collection are left out. Add videos and Add carousels also have **My work / Other creators / All**, starting on whatever the library page shows; each side shows how many items match. The switch appears only when both sides have something left to add, so it never hides the whole list. There is no separate creator filter: most creators have a video or two, and typing a name or @handle finds them. The technique picker has no switch, because a technique mixes examples from you and other creators and the picker adds one exact example. An empty personal collection offers the same Add action in place of Clear filters.
+
+Collections differ from series in two ways. An item can belong to any number of collections, so adding never moves anything. Membership also stays exact:
+- **A technique** adds the example its card shows: the example you last chose for that technique, otherwise its default. Its row names that example and how many the technique has. To keep a different example, open the technique and use Save to collection. A technique with any example already in the collection is not offered again. An example whose source changed since analysis is left out until it is rechecked, because the studio would refuse it.
+- **A video or carousel** adds the whole reference. A video shown only because one of its examples is saved is still offered as a whole reference.
+
+Creator packs can be opened and browsed, but they have no Add action; save their examples into a personal collection instead.
+
+The collection windows (New collection, Save to a collection, Your collections and Add to …) use the same frame as Start a project and the series windows.
+
 **Manage**, beside the Collections label above the filter, opens the collection overview for names, contents and removal. Removing a member has Undo. Removing a collection keeps its library items and offers Restore, including after reload. Collections are optional; no folder hierarchy or organizational setup is required.
 
 ## Installed creator packs
